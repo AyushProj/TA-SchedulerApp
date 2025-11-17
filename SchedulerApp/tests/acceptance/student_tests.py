@@ -43,6 +43,11 @@ class StudentActions(TestCase):
 
         pass
 
+    def test_no_availability(self):
+        resp = self.client.get("/facultyAvailability/?faculty={self.faculty_id}", follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "No available meeting times")
+
     def test_create_reservation(self):
         url = reverse("create_reservation", args=[self.timeslot.id])
         response = self.client.post(url, follow=True)
@@ -93,3 +98,12 @@ class StudentActions(TestCase):
         self.assertFalse(
             Reservation.objects.filter(student=self.student, timeslot=other_slot).exists()
         )
+
+    def test_cancel_reservation_too_soon(self):
+        late_tid = create_timeslot_return_tid(self.course_id, self.faculty_id, reserved=True, start_time="soon")
+        late_reservation_id = create_reservation_return_rid(self.student_id, late_tid)
+
+        resp = self.client.post(self.url, {"reservation": late_reservation_id}, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Cannot cancel within 24 hours of meeting")
+        self.assertTrue(Reservation.objects.filter(id=late_reservation_id).exists())
