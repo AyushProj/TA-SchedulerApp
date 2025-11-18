@@ -1,1 +1,1 @@
-class Course
+class Course :
