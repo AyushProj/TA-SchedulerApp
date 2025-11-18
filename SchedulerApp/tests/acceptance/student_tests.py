@@ -10,8 +10,10 @@ class StudentActions(TestCase):
     def setUp(self):
         self.student = User.objects.create_user(
             email="student@example.com",
-            password="password123",
+            first_name="Student",
+            last_name="Student",
             role="student",
+            password="gibberish",
         )
         self.client.login(email="student@example.com", password="password123")
         # self.assertEqual(response.status_code, 302)
