@@ -37,7 +37,6 @@ class TestInstructorEditStuInfo(TestCase):
     # ACCEPTANCE CRITERIA 1
 
     def test_editName(self):
-
         self.client.login(email="instructor@uwm.edu", password="123")
 
         updated_data = {
@@ -54,7 +53,6 @@ class TestInstructorEditStuInfo(TestCase):
         self.assertEqual(self.student.last_name, "NewLast")
 
     def test_editFirstNameOnly(self):
-
         self.client.login(email="instructor@uwm.edu", password="123")
 
         updated_data = {
@@ -73,7 +71,6 @@ class TestInstructorEditStuInfo(TestCase):
     # ACCEPTANCE CRITERIA 2
 
     def test_invalidEmail(self):
-
         self.client.login(email="instructor@uwm.edu", password="123")
 
         invalid_data = {
