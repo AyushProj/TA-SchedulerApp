@@ -8,7 +8,7 @@ User = get_user_model()
 class AdminEditStaffAcceptanceTests(TestCase):
 
     def setUp(self):
-        # Staff account to be edited
+
         self.staff = User.objects.create_user(
             email="staff@example.com",
             password="staff123",
@@ -28,12 +28,7 @@ class AdminEditStaffAcceptanceTests(TestCase):
         self.accounts_page_url = reverse("accounts_list")
         self.account_edit_url = reverse("account_edit", args=[self.staff.id])
 
-    # ────────────────────────────────────────────────
-    # GIVEN user is NOT an admin
-    # WHEN they visit the accounts page
-    # THEN edit/create/delete options do not exist
-    # In backend terms: they should not be allowed to edit accounts.
-    # ────────────────────────────────────────────────
+
     def test_non_admin_cannot_edit_accounts(self):
         """
         GIVEN a user is not logged in as an Administrator
@@ -65,12 +60,7 @@ class AdminEditStaffAcceptanceTests(TestCase):
         self.staff.refresh_from_db()
         self.assertEqual(self.staff.email, "staff@example.com")
 
-    # ────────────────────────────────────────────────
-    # GIVEN user IS an admin
-    # WHEN they try to update account with INVALID data
-    # THEN the update does NOT go through
-    # AND user is given feedback (status 200, same page)
-    # ────────────────────────────────────────────────
+
     def test_admin_cannot_update_account_with_invalid_data(self):
         """
         GIVEN a user is logged in as an Administrator
