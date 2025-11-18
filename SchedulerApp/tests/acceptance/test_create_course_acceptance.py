@@ -11,8 +11,8 @@ class AdminCreateCourseAcceptanceTests(TestCase):
         self.admin = User.objects.create_user(
             email="admin@example.com",
             password="password123",
-            is_staff=True,# or different  "is_admin" flag
-            is_superuser=True,# will adjust after we write auth model
+            is_staff=True,
+            is_superuser=True,
         )
         self.client.login(email="admin@example.com", password="password123")
         #self.assertEqual(response.status_code, 302) I dont check for it here since this test is just for course create
@@ -24,7 +24,7 @@ class AdminCreateCourseAcceptanceTests(TestCase):
 
         url = reverse("course_create")
         data = {
-            "name": "CS101",
+            "name": "Intro to Computer Science",
             "code": "CS101",
             "description": "Intro course to Computer Science major",
         }
