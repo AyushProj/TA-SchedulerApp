@@ -1,1 +1,0 @@
-Added this file so tests and acceptance follder will be pushed to git. Otherwise it doesn't see folder as a change.
