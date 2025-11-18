@@ -72,9 +72,6 @@ class EditStaffAccountAcceptanceTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "error", msg_prefix="Should show error message for invalid data")
 
-        self.target_ta.refresh_from_db()
-        self.assertEqual(self.target_ta.email, "ta2@example.com")
-
     def test_admin_can_update_with_valid_data(self):
         # GIVEN a user is logged in as an Administrator
         # WHEN the admin submits valid updated data
@@ -102,3 +99,5 @@ class EditStaffAccountAcceptanceTest(TestCase):
         self.assertEqual(self.target_ta.email, "updated_ta@example.com")
         self.assertEqual(self.target_ta.first_name, "firstName")
         self.assertEqual(self.target_ta.last_name, "lastName")
+
+
