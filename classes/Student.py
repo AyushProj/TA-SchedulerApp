@@ -1,12 +1,14 @@
-from uuid import UUID
 from User import User
 
 class Student(User):
-    def cancel_reservation(self, UUID):
+    def view_meeting_times(self, course_id):
         pass
 
-    def meeting_times(self, UUID):
+    def view_office_hours(self, course_id):
         pass
 
-    def reserve_times(self, UUID):
+    def reserve_time_slot(self, slot_id):
+        pass
+
+    def cancel_reservation(self, reservation_id):
         pass
