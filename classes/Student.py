@@ -1,4 +1,5 @@
 from uuid import UUID
+from User import User
 
 class Student(User):
     def cancel_reservation(self, UUID):

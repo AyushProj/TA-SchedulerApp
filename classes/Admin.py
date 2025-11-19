@@ -1,19 +1,25 @@
 from uuid import UUID
+from User import User
 
-class Admin(User):
-
-    def create_course(self, dto):
+class Administrator(User):
+    def create_course(self, course_code, course_name, section):
         pass
 
-    def create_staff_account(self, dto):
+    def create_staff_account(self, email, role):
         pass
 
-    def assign_staff_to_section(self, user_id: UUID, section_id: UUID):
+    def delete_account(self, user_id):
         pass
 
-    def edit_staff_account(self, user_id: UUID, section_id: UUID):
+    def edit_account(self, user_id, updated_data):
         pass
 
-    def delete_staff_account(self, user_id: UUID, section_id: UUID):
+    def assign_staff_to_section(self, staff_id, course_section_id):
+        pass
+
+    def view_course_schedule(self, course_id):
+        pass
+
+    def view_staff_schedule(self, staff_id):
         pass
 
