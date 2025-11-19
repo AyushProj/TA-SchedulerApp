@@ -12,7 +12,7 @@ class TestReservation(unittest.TestCase):
         # Pretend the create function returns a reservation_id that we store
         self.reservation_id = self.res.create_reservation(
             office_hour_id=5,
-            student_id=10,
+            student_id=991991991,
             start_time=self.sample_start,
             status="reserved"
         )
