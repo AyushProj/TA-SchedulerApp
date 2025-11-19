@@ -1,11 +1,11 @@
 import datetime
-from django.test import TestCase
+import unittest
 from classes.TA import TA
 
 
 # Create your tests here.
 
-class TaTestCase(TestCase):
+class TaTestCase(unittest):
 
     def setUp(self):
         self.TA = TA(
