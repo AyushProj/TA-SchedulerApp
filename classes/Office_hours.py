@@ -7,7 +7,6 @@ class OfficeHour:
         pass
     def deny(self,office_hour_id,):
         pass
-    def update_time(self, office_hour_id, new_start_time, new_end_time):
+    def delete(self, office_hour_id):
         pass
-    def update_location(self,office_hour_id, new_location):
-        pass
+
