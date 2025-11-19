@@ -1,12 +1,5 @@
 import datetime
-from turtledemo.sorting_animate import instructions1
-from xmlrpc.client import DateTime
-
 from django.test import TestCase
-
-from classes import *
-from classes import User
-from classes.Instructor import Instructor
 from classes.TA import TA
 
 
