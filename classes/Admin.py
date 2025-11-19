@@ -1,4 +1,3 @@
-from uuid import UUID
 from User import User
 
 class Administrator(User):
