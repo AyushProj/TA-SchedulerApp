@@ -1,4 +1,4 @@
-from User import User
+from classes.User import User
 
 class Administrator(User):
     def create_course(self, course_code, course_name, section):
