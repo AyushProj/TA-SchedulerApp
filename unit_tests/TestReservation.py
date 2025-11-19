@@ -1,6 +1,6 @@
 import unittest
 import datetime
-from reservation import Reservation
+from classes.Reservation import Reservation
 
 class TestReservation(unittest.TestCase):
 
