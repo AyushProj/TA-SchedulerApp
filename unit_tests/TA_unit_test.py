@@ -5,7 +5,7 @@ from classes.TA import TA
 
 # Create your tests here.
 
-class TaTestCase(unittest):
+class TaTestCase(unittest.TestCase):
 
     def setUp(self):
         self.TA = TA(
