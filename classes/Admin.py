@@ -1,4 +1,3 @@
-from uuid import UUID
 from User import User
 
 class Administrator(User):
@@ -21,5 +20,5 @@ class Administrator(User):
         pass
 
     def view_staff_schedule(self, staff_id):
-        pass
+        pass 
 
