@@ -2,6 +2,8 @@ from multiprocessing.util import MAXFD
 
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
+from django.db.models import Q
+
 
 #created this so in the future we can just replace this instead of touching
 #the user model itself
@@ -49,6 +51,20 @@ class CourseModel(models.Model):
     def __str__(self):
         return f"{self.code} - {self.name} ({self.section})"
 
+#model for tardy report
+class TardyReport(models.Model):
+    reporter = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        limit_choices_to=Q(role='TA') | Q(role='INSTRUCTOR') # restrict to TA users (enforced only in forms/admin, not DB-level)
+    )
+    student_id = models.IntegerField()
+    tardy = models.BooleanField(default=False)
+    absent = models.BooleanField(default=False)
+    timestamp = models.DateTimeField()
+
+    def __str__(self):
+        return f"Report #{self.pk} by TA {self.reporter_id} for Student {self.student_id} - Tardy: {self.tardy}, Absent: {self.absent} at {self.timestamp}"
 class ReservationStatus(models.TextChoices):
     RESERVED = "Reserved"
     CANCELED = "Canceled"
