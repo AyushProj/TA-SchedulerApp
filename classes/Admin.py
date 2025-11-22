@@ -1,5 +1,4 @@
-from uuid import UUID
-from User import User
+from classes.User import User
 
 class Administrator(User):
     def create_course(self, course_code, course_name, section):
@@ -21,5 +20,5 @@ class Administrator(User):
         pass
 
     def view_staff_schedule(self, staff_id):
-        pass
+        pass 
 
