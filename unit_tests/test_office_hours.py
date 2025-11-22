@@ -10,9 +10,11 @@ class TestOffice_hours(unittest.TestCase):
         self.office_hour_id = self.oh.propose(
             staff_id=10,
             course_id=999,
+            status="PENDING",
             day_of_week="Monday",
             start_time=datetime.time(9, 0),
-            end_time=datetime.time(10, 0)
+            end_time=datetime.time(10, 0),
+            location='E100'
         )
 
     def test_propose_returns_int(self):
