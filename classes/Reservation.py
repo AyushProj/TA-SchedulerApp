@@ -10,7 +10,7 @@ class Reservation:
 
 
 
-    def get_staff_id(self):
+    def get_staff_id(self, reservation_id):
         pass
     def get_student_id(self):
         pass
@@ -20,7 +20,6 @@ class Reservation:
         pass
     def get_status(self):
         pass
-
 
 
 
