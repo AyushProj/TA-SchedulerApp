@@ -14,6 +14,7 @@ class OfficeHour(models.Model):
     start_time = models.TimeField()
     end_time = models.TimeField()
     location = models.TextField(default='TBD')
+    status = models.CharField(max_length=10, default='PENDING')
 
 #model for the Course class
 class CourseModel(models.Model):
