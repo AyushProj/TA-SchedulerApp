@@ -19,8 +19,7 @@ class User(models.Model):
 
     role = models.CharField(
         max_length=20,
-        choices=UserRole.choices,
-        default=UserRole.STUDENT
+        choices=UserRole.choices
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -49,3 +48,37 @@ class CourseModel(models.Model):
 
     def __str__(self):
         return f"{self.code} - {self.name} ({self.section})"
+
+class ReservationStatus(models.TextChoices):
+    RESERVED = "Reserved"
+    CANCELED = "Canceled"
+    ABSENT = "Absent"
+    ATTENDED = "Attended"
+
+
+class Reservation(models.Model):
+    office_hour = models.ForeignKey(
+        OfficeHour,
+        on_delete=models.CASCADE,
+        related_name="reservations"
+    )
+
+    student = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        limit_choices_to={'role': UserRole.STUDENT},
+        related_name="reservations"
+    )
+
+    start_time = models.DateTimeField()
+    end_time = models.DateTimeField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=ReservationStatus.choices
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.student.first_name} {self.student.last_name} - {self.office_hour}"
