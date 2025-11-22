@@ -16,13 +16,13 @@ class OfficeHours:
         return office_hour
 
 
-    def approve(self, office_hour_id,):
+    def approve(self, office_hour_id):
         office_hour = OfficeHour.objects.get(id=office_hour_id)
         office_hour.status = "APPROVED"
         office_hour.save()
         return office_hour
 
-    def deny(self,office_hour_id,):
+    def deny(self,office_hour_id):
         office_hour = OfficeHour.objects.get(id=office_hour_id)
         office_hour.status = "DENIED"
         office_hour.save()
