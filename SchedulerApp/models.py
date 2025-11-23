@@ -11,7 +11,7 @@ class UserRole(models.TextChoices):
     TA = "TA"
     STUDENT = "Student"
 
-class User(models.Model):
+class UserModel(models.Model):
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=255)
     first_name = models.CharField(max_length=100)
@@ -31,7 +31,7 @@ class User(models.Model):
 # Create your models here.
 
 #model for the Office Hour class
-class OfficeHour(models.Model):
+class OfficeHourModel(models.Model):
     # Since IDs are integers in the low level design, validators ensures 5 digits
     staff_id = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(99999)])
     course_id = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(99999)])
@@ -39,6 +39,7 @@ class OfficeHour(models.Model):
     start_time = models.TimeField()
     end_time = models.TimeField()
     location = models.TextField(default='TBD')
+    #OH status shoudld be added here
 
 #model for the Course class
 class CourseModel(models.Model):
@@ -46,6 +47,6 @@ class CourseModel(models.Model):
     name = models.CharField(max_length=255)
     section = models.CharField(max_length=10)
     instructorId = models.IntegerField()
-
+    #course id???? where
     def __str__(self):
         return f"{self.code} - {self.name} ({self.section})"

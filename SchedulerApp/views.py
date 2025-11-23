@@ -1,5 +1,8 @@
 from django.shortcuts import render
-
+from classes import Course
+from SchedulerApp.models import CourseModel
+from classes import User
+from SchedulerApp.models import UserModel
 # Helper: always return base.html
 def base_page(request):
     return render(request, "SchedulerApp/base.html")
@@ -31,23 +34,31 @@ def admin_staff_edit(request, staff_id):
 def admin_staff_delete(request, staff_id):
     return base_page(request)
 
+
+
+
+
 def admin_course_list(request):
-    return base_page(request)
+    all_courses = CourseModel.objects.all().order_by("name", "section")
 
+    course_rows = []
+    for c in all_courses:
+        cid = c.code
+        course_rows.append({
+            "id": cid,
+            "name": Course.Course.get_course_name(cid),
+            "section": Course.Course.get_course_section(cid),
+            "instructor_first_name": User.User.get_first_name(Course.Course.get_course_instructor_id(cid)),
+            "instructor_last_name": User.User.get_last_name(Course.Course.get_course_instructor_id(cid)),
+        })
+
+    return render(request, "SchedulerApp/admin/courses.html", {"courses": course_rows})
 def admin_course_create(request):
-    return base_page(request)
-
-def admin_course_edit(request, course_id):
     return base_page(request)
 
 def admin_course_delete(request, course_id):
     return base_page(request)
 
-def admin_course_section_list(request, course_id):
-    return base_page(request)
-
-def admin_course_section_create(request, course_id):
-    return base_page(request)
 
 def admin_course_section_assign_staff(request, course_id, section_id):
     return base_page(request)
