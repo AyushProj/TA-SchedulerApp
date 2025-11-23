@@ -10,11 +10,11 @@ class Course:
             section=course_section,
             instructorId=instructor_id
         )
-        return course.id
+        return course.code
 
     def delete_course(self, course_code):
         try:
-            course = CourseModel.objects.get(id=course_code)
+            course = CourseModel.objects.get(code=course_code)
             course.delete()
             return True
 
@@ -23,7 +23,7 @@ class Course:
 
     def get_course_section(self,course_code):
         try:
-            course = CourseModel.objects.get(id=course_code)
+            course = CourseModel.objects.get(code=course_code)
             return course.section
 
         except ObjectDoesNotExist:
@@ -31,7 +31,7 @@ class Course:
 
     def get_course_name(self,course_code):
         try:
-            course = CourseModel.objects.get(id=course_code)
+            course = CourseModel.objects.get(code=course_code)
             return course.name
 
         except ObjectDoesNotExist:
@@ -39,7 +39,7 @@ class Course:
 
     def get_course_instructor_id(self, course_code):
         try:
-            course = CourseModel.objects.get(id=course_code)
+            course = CourseModel.objects.get(code=course_code)
             return course.instructorId
 
         except ObjectDoesNotExist:
