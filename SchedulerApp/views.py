@@ -1,4 +1,5 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from .forms import UserForm
 
 # Helper: always return base.html
 def base_page(request):
@@ -12,6 +13,18 @@ def base_page(request):
 def scheduler_home(request):
     return base_page(request)
 
+# =======================
+# User
+# =======================
+def create_user(request):
+    if request.method == 'POST':
+        form = UserForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('user_success')  # Replace with your desired success URL or home page
+    else:
+        form = UserForm()
+    return render(request, 'SchedulerApp/admin/staff_create.html', {'form': form})
 # ======================
 # Admin
 # ======================
