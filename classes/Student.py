@@ -1,6 +1,7 @@
 from User import User
 
 class Student(User):
+
     def view_meeting_times(self, course_id):
         pass
 

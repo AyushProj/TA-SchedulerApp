@@ -57,7 +57,7 @@ class CourseModel(models.Model):
 #model for tardy report
 class TardyReport(models.Model):
     reporter = models.ForeignKey(
-        User,
+        UserModel,
         on_delete=models.CASCADE,
         limit_choices_to=Q(role='TA') | Q(role='INSTRUCTOR') # restrict to TA users (enforced only in forms/admin, not DB-level)
     )
@@ -77,13 +77,13 @@ class ReservationStatus(models.TextChoices):
 
 class Reservation(models.Model):
     office_hour = models.ForeignKey(
-        OfficeHour,
+        OfficeHourModel,
         on_delete=models.CASCADE,
         related_name="reservations"
     )
 
     student = models.ForeignKey(
-        User,
+        UserModel,
         on_delete=models.CASCADE,
         limit_choices_to={'role': UserRole.STUDENT},
         related_name="reservations"
