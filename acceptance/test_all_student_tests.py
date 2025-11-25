@@ -1,6 +1,5 @@
 from django.test import TestCase
-from django.urls import reverse
-from SchedulerApp.models import User, CourseModel, OfficeHourModel, Reservation, UserRole, ReservationStatus
+from SchedulerApp.models import UserModel, CourseModel, OfficeHourModel, Reservation, UserRole, ReservationStatus
 from django.utils import timezone
 from datetime import timedelta
 # from SchedulerApp.models import Course   # ← when you create it
@@ -9,7 +8,7 @@ from datetime import timedelta
 class StudentActions(TestCase):
 
     def setUp(self):
-        self.student = User.objects.create(
+        self.student = UserModel.objects.create(
             email="student@example.com",
             first_name="Student",
             last_name="Student",
@@ -19,7 +18,7 @@ class StudentActions(TestCase):
         # self.assertEqual(response.status_code, 302)
 
         #this would also be a User Object
-        self.instructor = User.objects.create(
+        self.instructor = UserModel.objects.create(
             email="professor@example.com",
             first_name="Professor",
             last_name="Professor",
@@ -35,6 +34,7 @@ class StudentActions(TestCase):
         )
 
         self.office_hour = OfficeHourModel.objects.create(
+            office_hour_id=1,
             staff_id=1,
             course_id=1,
             day_of_week="W",
@@ -62,7 +62,8 @@ class StudentActions(TestCase):
         self.assertContains(resp, "No available meeting times")
 
     def test_create_reservation(self):
-        url = f"/scheduler/reservation/create/{self.office_hour.id}/"
+        #uses primary key here
+        url = f"/scheduler/reservation/create/{self.office_hour.office_hour_id}/"
 
         response = self.client.post(url, follow=True)
 
@@ -110,6 +111,7 @@ class StudentActions(TestCase):
 
         # Another slot for same course
         other_slot = OfficeHourModel.objects.create(
+            office_hour_id=2,
             staff_id=self.instructor.id,
             course_id=self.course.code,
             day_of_week="W",
@@ -119,7 +121,7 @@ class StudentActions(TestCase):
             status="PENDING"
         )
 
-        url = f"/scheduler/reservation/create/{other_slot.id}/"
+        url = f"/scheduler/reservation/create/{other_slot.office_hour_id}/"
         response = self.client.post(url, follow=True)
 
         self.assertEqual(response.status_code, 200)

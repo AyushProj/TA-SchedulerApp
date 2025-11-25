@@ -13,7 +13,7 @@ class UserRole(models.TextChoices):
     TA = "TA"
     STUDENT = "Student"
 
-class User(models.Model):
+class UserModel(models.Model):
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=255)
     first_name = models.CharField(max_length=100)
@@ -56,7 +56,7 @@ class CourseModel(models.Model):
 #model for tardy report
 class TardyReport(models.Model):
     reporter = models.ForeignKey(
-        User,
+        UserModel,
         on_delete=models.CASCADE,
         limit_choices_to=Q(role='TA') | Q(role='INSTRUCTOR') # restrict to TA users (enforced only in forms/admin, not DB-level)
     )
@@ -82,7 +82,7 @@ class Reservation(models.Model):
     )
 
     student = models.ForeignKey(
-        User,
+        UserModel,
         on_delete=models.CASCADE,
         limit_choices_to={'role': UserRole.STUDENT},
         related_name="reservations"

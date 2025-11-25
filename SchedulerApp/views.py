@@ -101,8 +101,8 @@ def instructor_upcoming_reservations(request):
     return base_page(request)
 
 #front-end decides what to return
-def instructor_availability(request):
-    return HttpResponse("Instructor availability placeholder")
+def instructor_availability(request, instructor_id):
+    return HttpResponse(f"Placeholder for instructor {instructor_id}")
 
 # ======================
 # TA
