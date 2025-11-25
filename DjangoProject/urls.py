@@ -45,7 +45,7 @@ urlpatterns = [
     path("instructor/reports/create/", views.instructor_report_create),
 
     path("instructor/upcomming_reservations/", views.instructor_upcoming_reservations),
-
+path("scheduler/instructor/availability/<int:instructor_id>/", views.instructor_availability),
     # TA
     path("ta/", views.ta_home),
     path("ta/office_hours/", views.ta_office_hours),
@@ -58,4 +58,7 @@ urlpatterns = [
     path("student/", views.student_home),
     path("student/office_hour/", views.student_office_hour),
     path("student/upcoming_reservation/", views.student_upcoming_reservation),
+    path("scheduler/reservation/create/<int:office_hour_id>/", views.create_reservation),
+    path("scheduler/reservation/cancel/<int:reservation_id>/", views.cancel_reservation),
+
 ]

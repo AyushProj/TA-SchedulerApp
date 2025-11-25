@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.http import HttpResponse
 
 # Helper: always return base.html
 def base_page(request):
@@ -99,6 +100,9 @@ def instructor_report_create(request):
 def instructor_upcoming_reservations(request):
     return base_page(request)
 
+#front-end decides what to return
+def instructor_availability(request):
+    return HttpResponse("Instructor availability placeholder")
 
 # ======================
 # TA
@@ -135,3 +139,10 @@ def student_office_hour(request):
 
 def student_upcoming_reservation(request):
     return base_page(request)
+
+#THESE TWO NEEDS TO BE WRITTEN BY SIMON (FRONT-END)
+def create_reservation(request, office_hour_id):
+    return HttpResponse(f"Create reservation placeholder for office_hour {office_hour_id}")
+
+def cancel_reservation(request, reservation_id):
+    return HttpResponse(f"Cancel reservation placeholder for reservation {reservation_id}")

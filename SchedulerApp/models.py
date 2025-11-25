@@ -76,7 +76,7 @@ class ReservationStatus(models.TextChoices):
 
 class Reservation(models.Model):
     office_hour = models.ForeignKey(
-        "OfficeHourModel",
+        OfficeHourModel,
         on_delete=models.CASCADE,
         related_name="reservations"
     )

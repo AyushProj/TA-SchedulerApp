@@ -31,12 +31,12 @@ class StudentActions(TestCase):
             code=101,
             name="CSC",
             section="101",
-            instructorId=self.instructor.id,
+            instructorId=1,
         )
 
         self.office_hour = OfficeHourModel.objects.create(
-            staff_id=self.instructor.id,
-            course_id=self.course.code,
+            staff_id=1,
+            course_id=1,
             day_of_week="W",
             start_time="10:00",
             end_time="11:00",
@@ -47,9 +47,7 @@ class StudentActions(TestCase):
         self.client.login(email="student@example.com", password="gibberish")
 
     def test_view_meetings(self):
-
-
-        url = reverse("Instructor_availability", args=[self.instructor.id])
+        url = f"/scheduler/instructor/availability/{self.instructor.id}/"
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
@@ -59,12 +57,13 @@ class StudentActions(TestCase):
     def test_no_availability(self):
         OfficeHourModel.objects.all().delete()
 
-        resp = self.client.get("/InstructorAvailability/?Instructor={self.Instructor_id}", follow=True)
+        resp = self.client.get("/InstructorAvailability/?Instructor=1", follow=True)
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "No available meeting times")
 
     def test_create_reservation(self):
-        url = reverse("create_reservation", args=[self.office_hour.id])
+        url = f"/scheduler/reservation/create/{self.office_hour.id}/"
+
         response = self.client.post(url, follow=True)
 
         self.assertEqual(response.status_code, 200)
@@ -88,7 +87,7 @@ class StudentActions(TestCase):
             status=ReservationStatus.RESERVED
         )
 
-        url = reverse("cancel_reservation", args=[reservation.id])
+        url = f"/scheduler/reservation/cancel/{reservation.id}/"
         response = self.client.post(url, follow=True)
 
         self.assertEqual(response.status_code, 200)
@@ -120,7 +119,7 @@ class StudentActions(TestCase):
             status="PENDING"
         )
 
-        url = reverse("reservation_create", args=[other_slot.id])
+        url = f"/scheduler/reservation/create/{other_slot.id}/"
         response = self.client.post(url, follow=True)
 
         self.assertEqual(response.status_code, 200)
@@ -151,7 +150,7 @@ class StudentActions(TestCase):
             status=ReservationStatus.RESERVED
         )
 
-        url = reverse("cancel_reservation", args=[reservation.id])
+        url = f"/scheduler/reservation/cancel/{reservation.id}/"
         response = self.client.post(url, follow=True)
 
         self.assertEqual(response.status_code, 200)
