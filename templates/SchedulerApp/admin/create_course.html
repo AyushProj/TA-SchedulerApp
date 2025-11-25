@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Course</title>
+</head>
+<body>
+
+<div class="card shadow-sm">
+        <div class="card-body">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <!-- First Name -->
+                <div class="mb-3">
+                    <label class="form-label">Course Code: </label>
+                    <label>
+                        <input type="text" name="code" class="form-control" required>
+                    </label>
+                </div>
+
+                <!-- Course Name -->
+                <div class="mb-3">
+                    <label class="form-label">Course Name: </label>
+                    <label>
+                        <input type="text" name="name" class="form-control" required>
+                    </label>
+                </div>
+
+                <!-- Section -->
+                <div class="mb-3">
+                    <label class="form-label">Course Section: </label>
+                    <label>
+                        <input type="number" name="section" class="form-control" required>
+                    </label>
+                </div>
+
+                <!-- Instructor ID -->
+                <div class="mb-3">
+                    <label class="form-label">Instructor ID: </label>
+                    <label>
+                        <input type="number" name="instructor_id" class="form-control" required>
+                    </label>
+                </div>
+
+                <!-- Buttons -->
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Create Course</button>
+                    <a href="admin/courses/create/" class="btn btn-secondary">Cancel</a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</body>
+</html>

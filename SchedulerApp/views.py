@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from .forms import UserForm
 
 from django.shortcuts import render
+from templates.SchedulerApp import admin
 from classes import Course
 from SchedulerApp.models import CourseModel
 from classes import User
@@ -69,7 +70,12 @@ def admin_course_list(request):
 
     return render(request, "SchedulerApp/admin/courses.html", {"courses": course_rows})
 def admin_course_create(request):
-    return base_page(request)
+    code = request.POST.get("code")
+    name = request.POST.get("name")
+    section = request.POST.get("section")
+    instructor_id = request.POST.get("instructor_id")
+    CourseModel.objects.create(code=code, name=name, section=section, instructor_id=instructor_id)
+    return render(request, "SchedulerApp/admin/courses.html")
 
 def admin_course_delete(request, course_id):
     return base_page(request)
