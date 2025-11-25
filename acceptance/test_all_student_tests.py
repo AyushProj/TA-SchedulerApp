@@ -1,14 +1,13 @@
 from django.test import TestCase
-from django.contrib.auth import get_user_model
+from django.urls import reverse
+from SchedulerApp.models import User, CourseModel, OfficeHour, Reservation
 # from SchedulerApp.models import Course   # ← when you create it
-
-User = get_user_model()
 
 
 class StudentActions(TestCase):
 
     def setUp(self):
-        self.student = User.objects.create_user(
+        self.student = User.objects.create(
             email="student@example.com",
             first_name="Student",
             last_name="Student",
@@ -18,7 +17,7 @@ class StudentActions(TestCase):
         self.client.login(email="student@example.com", password="password123")
         # self.assertEqual(response.status_code, 302)
 
-        self.course = Course.objects.create(
+        self.course = CourseModel.objects.create(
             id="001",
             course_code="10101",
             course_name="CSC",
