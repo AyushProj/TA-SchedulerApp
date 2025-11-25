@@ -1,3 +1,6 @@
+from django.shortcuts import render
+from django.http import HttpResponse
+
 from django.shortcuts import render, redirect
 from .forms import UserForm
 
@@ -10,10 +13,6 @@ from SchedulerApp.models import UserModel
 def base_page(request):
     return render(request, "SchedulerApp/base.html")
 
-
-# ======================
-# Main
-# ======================
 
 def scheduler_home(request):
     return base_page(request)
@@ -125,6 +124,9 @@ def instructor_report_create(request):
 def instructor_upcoming_reservations(request):
     return base_page(request)
 
+#front-end decides what to return
+def instructor_availability(request, instructor_id):
+    return HttpResponse(f"Placeholder for instructor {instructor_id}")
 
 # ======================
 # TA
@@ -161,3 +163,10 @@ def student_office_hour(request):
 
 def student_upcoming_reservation(request):
     return base_page(request)
+
+#THESE TWO NEEDS TO BE WRITTEN BY SIMON (FRONT-END)
+def create_reservation(request, office_hour_id):
+    return HttpResponse(f"Create reservation placeholder for office_hour {office_hour_id}")
+
+def cancel_reservation(request, reservation_id):
+    return HttpResponse(f"Cancel reservation placeholder for reservation {reservation_id}")

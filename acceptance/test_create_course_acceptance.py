@@ -1,56 +1,79 @@
 from django.test import TestCase
-from django.urls import reverse
-from django.contrib.auth import get_user_model
-# from SchedulerApp.models import Course   # ← when you create it
-
-User = get_user_model()
+from SchedulerApp.models import UserModel, UserRole, CourseModel
 
 
 class AdminCreateCourseAcceptanceTests(TestCase):
     def setUp(self):
-        self.admin = User.objects.create_user(
+        self.admin = UserModel.objects.create(
             email="admin@example.com",
             password="password123",
-            is_staff=True,
-            is_superuser=True,
+            first_name="Admin",
+            last_name="User",
+            role=UserRole.ADMIN
         )
         self.client.login(email="admin@example.com", password="password123")
-        #self.assertEqual(response.status_code, 302) I dont check for it here since this test is just for course create
+
     def test_admin_can_create_course_with_valid_data(self):
+        # GIVEN logged-in admin
+        # WHEN they go to course creation page and submit valid data
+        # THEN course is created and appears in course list
 
-        #GIVEN logged-in admin
-        #WHEN they go to course creation page and submit valid data
-        #THEN course is created and appears in course list
-
-        url = reverse("course_create")
+        url = "/admin/courses/create/"
         data = {
             "name": "Intro to Computer Science",
-            "code": "CS101",
+            "code": 101,  # Using integer to match your CourseModel
+            "section": "001",
+            "instructorId": self.admin.id,
             "description": "Intro course to Computer Science major",
         }
 
         response = self.client.post(url, data, follow=True)
 
         self.assertEqual(response.status_code, 200)
-        # self.assertTrue(Course.objects.filter(code="CS101").exists()) #add these lines later when we create classes
-        # self.assertContains(response, "CS101")  # course appears in list
+        self.assertTrue(CourseModel.objects.filter(code=101).exists())
+        self.assertContains(response, "Intro to Computer Science")
 
     def test_admin_cannot_create_course_with_invalid_data(self):
+        # GIVEN a logged-in admin
+        # WHEN they submit empty/invalid fields
+        # THEN nothing is added and they see feedback
 
-        #GIVEN a logged-in admin
-        #WHEN they submit empty/invalid fields
-        #THEN nothing is added and they see feedback
-
-
-
-        url = reverse("course_create")
+        url = "/admin/courses/create/"
         data = {
-            "name": "",#AKA invalid input
-            "code": "",
+            "name": "",  # Invalid input
+            "code": "",  # Invalid input
+            "section": "",
         }
 
         response = self.client.post(url, data)
 
         self.assertEqual(response.status_code, 200)
-        # self.assertFalse(Course.objects.exists()) #add these lines later when we create classes
-        # self.assertContains(response, "This field is required", status_code=200)
+        self.assertFalse(CourseModel.objects.exists())
+        self.assertContains(response, "This field is required", status_code=200)
+
+    def test_admin_cannot_create_duplicate_course(self):
+        # GIVEN a course already exists
+        # WHEN admin tries to create another course with the same code
+        # THEN creation should fail with an error message
+
+        CourseModel.objects.create(
+            code=101,
+            name="Intro to Computer Science",
+            section="001",
+            instructorId=self.admin.id
+        )
+
+        url = "/admin/courses/create/"
+        data = {
+            "name": "Intro to Computer Science",
+            "code": 101,  # Duplicate code
+            "section": "002",
+            "instructorId": self.admin.id,
+        }
+
+        response = self.client.post(url, data)
+
+        self.assertEqual(response.status_code, 200)
+        # Should only have one course with code 101
+        self.assertEqual(CourseModel.objects.filter(code=101).count(), 1)
+        self.assertContains(response, "already exists", status_code=200)

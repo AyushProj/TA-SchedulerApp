@@ -1,33 +1,31 @@
 from django.test import TestCase
-from django.urls import reverse
-from django.contrib.auth import get_user_model
-
-User = get_user_model()
+from SchedulerApp.models import UserModel, UserRole
 
 
 class AdminEditStaffAcceptanceTests(TestCase):
 
     def setUp(self):
-
-        self.staff = User.objects.create_user(
+        # Staff account (TA)
+        self.staff = UserModel.objects.create(
             email="staff@example.com",
             password="staff123",
-            is_staff=True,
-            is_superuser=False,
+            first_name="Staff",
+            last_name="User",
+            role=UserRole.TA
         )
 
         # Admin account
-        self.admin = User.objects.create_user(
+        self.admin = UserModel.objects.create(
             email="admin@example.com",
             password="adminpass123",
-            is_staff=True,
-            is_superuser=True,
+            first_name="Admin",
+            last_name="User",
+            role=UserRole.ADMIN
         )
 
-        # Example URL names
-        self.accounts_page_url = reverse("accounts_list")
-        self.account_edit_url = reverse("account_edit", args=[self.staff.id])
-
+        # Direct URL paths
+        self.accounts_page_url = "/admin/staff/"
+        self.account_edit_url = f"/admin/staff/{self.staff.id}/edit/"
 
     def test_non_admin_cannot_edit_accounts(self):
         """
@@ -35,7 +33,6 @@ class AdminEditStaffAcceptanceTests(TestCase):
         WHEN they try to access the account editing page
         THEN they are blocked (403 OR redirected)
         """
-
         self.client.login(email="staff@example.com", password="staff123")
 
         response = self.client.get(self.account_edit_url)
@@ -46,7 +43,7 @@ class AdminEditStaffAcceptanceTests(TestCase):
         # redirect to "no permission" page
         # So test for "not allowed":
         self.assertIn(response.status_code, [302, 403])
-    
+
     def test_non_admin_cannot_edit_accounts_post(self):
         """
         GIVEN a user is not logged in as an Administrator
@@ -60,7 +57,6 @@ class AdminEditStaffAcceptanceTests(TestCase):
         self.staff.refresh_from_db()
         self.assertEqual(self.staff.email, "staff@example.com")
 
-
     def test_admin_cannot_update_account_with_invalid_data(self):
         """
         GIVEN a user is logged in as an Administrator
@@ -68,11 +64,10 @@ class AdminEditStaffAcceptanceTests(TestCase):
         THEN the update fails and the user is notified
         (template not required — only db check needed)
         """
-
         self.client.login(email="admin@example.com", password="adminpass123")
 
         invalid_data = {
-            "email": "",   # invalid
+            "email": "",  # invalid
         }
 
         response = self.client.post(self.account_edit_url, invalid_data)
@@ -85,7 +80,7 @@ class AdminEditStaffAcceptanceTests(TestCase):
 
         # Email should not update since it was blank
         self.assertEqual(self.staff.email, "staff@example.com")
-    
+
     def test_admin_can_update_account_with_valid_data(self):
         """
         GIVEN a user is logged in as an Administrator
@@ -93,9 +88,15 @@ class AdminEditStaffAcceptanceTests(TestCase):
         THEN the update succeeds and database reflects the changes
         """
         self.client.login(email="admin@example.com", password="adminpass123")
-        valid_data = {"email": "newstaff@example.com"}
+        valid_data = {
+            "email": "newstaff@example.com",
+            "first_name": "Updated",
+            "last_name": "Staff"
+        }
         response = self.client.post(self.account_edit_url, valid_data)
         # Successful update usually redirects
         self.assertEqual(response.status_code, 302)
         self.staff.refresh_from_db()
         self.assertEqual(self.staff.email, "newstaff@example.com")
+        self.assertEqual(self.staff.first_name, "Updated")
+        self.assertEqual(self.staff.last_name, "Staff")
