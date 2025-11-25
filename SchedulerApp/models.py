@@ -13,7 +13,7 @@ class UserRole(models.TextChoices):
     TA = "TA"
     STUDENT = "Student"
 
-class User(models.Model):
+class UserModel(models.Model):
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=255)
     first_name = models.CharField(max_length=100)
@@ -41,6 +41,7 @@ class OfficeHourModel(models.Model):
     start_time = models.TimeField()
     end_time = models.TimeField()
     location = models.TextField(default='TBD')
+    #OH status shoudld be added here
     status = models.CharField(max_length=10, default='PENDING')
 
 #model for the Course class
@@ -49,7 +50,7 @@ class CourseModel(models.Model):
     name = models.CharField(max_length=255)
     section = models.CharField(max_length=10)
     instructorId = models.IntegerField()
-
+    #course id???? where
     def __str__(self):
         return f"{self.code} - {self.name} ({self.section})"
 

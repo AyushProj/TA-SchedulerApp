@@ -15,11 +15,8 @@ urlpatterns = [
 
     path("admin/courses/", views.admin_course_list),
     path("admin/courses/create/", views.admin_course_create),
-    path("admin/courses/<int:course_id>/edit/", views.admin_course_edit),
     path("admin/courses/<int:course_id>/delete/", views.admin_course_delete),
 
-    path("admin/courses/<int:course_id>/sections/", views.admin_course_section_list),
-    path("admin/courses/<int:course_id>/sections/create/", views.admin_course_section_create),
     path("admin/courses/<int:course_id>/sections/<int:section_id>/assign_staff/",
          views.admin_course_section_assign_staff),
 
