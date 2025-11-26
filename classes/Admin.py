@@ -1,6 +1,10 @@
 from classes.User import User
 
 class Administrator(User):
+    # default constructor
+    def __init__(self, first_name, last_name):
+        pass
+
     def create_course(self, course_code, course_name, section):
         pass
 
