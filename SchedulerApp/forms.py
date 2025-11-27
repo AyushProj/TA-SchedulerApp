@@ -1,9 +1,9 @@
 from django import forms
-from .models import User
+from .models import UserModel
 
 class UserForm(forms.ModelForm):
     class Meta:
-        model = User
+        model = UserModel
         fields = ['email', 'first_name', 'last_name', 'role', 'password']
         widgets = {
             'password': forms.PasswordInput(),

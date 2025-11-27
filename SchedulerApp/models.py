@@ -101,3 +101,24 @@ class Reservation(models.Model):
 
     def __str__(self):
         return f"{self.student.first_name} {self.student.last_name} - {self.office_hour}"
+
+class StaffAssignmentModel(models.Model):
+    id = models.AutoField(primary_key=True)
+
+    staff = models.ForeignKey(
+        UserModel,
+        on_delete=models.CASCADE,
+        limit_choices_to={
+            "role__in": [UserRole.TA, UserRole.INSTRUCTOR]
+        },
+        related_name="staff_assignments"
+    )
+
+    course = models.ForeignKey(
+        CourseModel,
+        on_delete=models.CASCADE,
+        related_name="course_assignments"
+    )
+
+    def __str__(self):
+        return f"{self.staff.email} → {self.course.name} ({self.course.section})"
