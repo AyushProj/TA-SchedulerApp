@@ -1,15 +1,15 @@
-import unittest
+from django.test import TestCase
 from classes.Admin import Administrator
 
 
-class TestAdministrator(unittest.TestCase):
+class TestAdministrator(TestCase):
 
     def setUp(self):
         # Create an admin object
         self.admin = Administrator(
+            email="admin@uwm.edu",
             first_name="John",
-            last_name="Doe",
-            email="admin@uwm.edu"
+            last_name="Doe"
         )
 
     #test for create_course
