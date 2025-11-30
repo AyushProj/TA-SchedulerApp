@@ -51,4 +51,4 @@ class TestUser(TestCase):
 
     def test_get_role_invalid(self):
         role = self.user.get_role(user_id=9999)
-        self.assertEqual(role, "student")  # fallback
+        self.assertIsNone(role) # fallback

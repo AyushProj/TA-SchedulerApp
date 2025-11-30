@@ -31,4 +31,4 @@ class User:
             user = UserModel.objects.get(pk=user_id)
             return user.role
         except ObjectDoesNotExist:
-            return "student"
+            return None
