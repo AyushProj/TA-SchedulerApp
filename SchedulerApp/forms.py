@@ -1,8 +1,16 @@
+from django import forms
 # SchedulerApp/forms.py
 
 from typing import Dict, Any
 from SchedulerApp.models import UserModel, CourseModel
 
+class UserForm(forms.ModelForm):
+    class Meta:
+        model = UserModel
+        fields = ['email', 'first_name', 'last_name', 'role', 'password']
+        widgets = {
+            'password': forms.PasswordInput(),
+        }
 
 class BaseForm:
     def __init__(self, data: Dict[str, Any] | None = None, instance=None):
@@ -192,3 +200,4 @@ class CourseForm(BaseForm):
             section=self.data["section"].strip(),
             instructorId=int(self.data["instructorId"]),
         )
+
