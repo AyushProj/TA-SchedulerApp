@@ -101,17 +101,22 @@ class User(ABC):
 
     def get_first_name(email):
         try:
-            user = UserModel.objects.get(id=email)
-            return user.first_name
-
+            user = UserModel.objects.get(email=email)
+            return user.password == password
         except ObjectDoesNotExist:
             return False
 
 
     def get_last_name(email):
         try:
-            user = UserModel.objects.get(id=email)
-            return user.last_name
-
+            user = UserModel.objects.get(pk=user_id)
+            return f"{user.first_name} {user.last_name}"
         except ObjectDoesNotExist:
-            return False
+            return ""
+
+    def get_role(self, user_id):
+        try:
+            user = UserModel.objects.get(pk=user_id)
+            return user.role
+        except ObjectDoesNotExist:
+            return None

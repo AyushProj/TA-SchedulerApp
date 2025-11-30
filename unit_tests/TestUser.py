@@ -1,36 +1,54 @@
-import unittest
+from django.test import TestCase
+from SchedulerApp.models import UserModel, UserRole
 from classes.User import User
 
-class TestUser(unittest.TestCase):
+
+class TestUser(TestCase):
 
     def setUp(self):
-        self.user = User(email="test@example.com", first_name="Test", last_name="User")
+        # Create a real DB user
+        self.db_user = UserModel.objects.create(
+            email="user@test.com",
+            password="password123",
+            first_name="John",
+            last_name="Doe",
+            role=UserRole.STUDENT
+        )
+
+        # Create User wrapper
+        self.user = User(email="user@test.com")
 
     def test_user_creation(self):
-        # Test the initialization of User object
-        self.assertEqual(self.user.email, "test@example.com")
-        self.assertEqual(self.user.first_name, "Test")
-        self.assertEqual(self.user.last_name, "User")
+        self.assertEqual(self.user.email, "user@test.com")
 
-    def test_login(self):
-        # Assuming login returns True for correct credentials or is stubbed
-        result = self.user.login(email="test@example.com", password="password123")
-        self.assertIsNotNone(result)  # Adjust based on actual behavior
+    def test_login_correct_credentials(self):
+        result = self.user.login(email="user@test.com", password="password123")
+        self.assertTrue(result)
+
+    def test_login_wrong_email(self):
+        result = self.user.login(email="wrong@test.com", password="password123")
+        self.assertFalse(result)
+
+    def test_login_wrong_password(self):
+        result = self.user.login(email="user@test.com", password="wrongpass")
+        self.assertFalse(result)
 
     def test_logout(self):
-        # Assuming logout returns True when successful or is stubbed
         result = self.user.logout()
-        self.assertIsNotNone(result)  # Adjust based on actual behavior
+        self.assertTrue(result)
 
-    def test_get_name(self):
-        # Pretend get_name returns a string with full name
-        name = self.user.get_name(user_id=1)
-        self.assertIsInstance(name, str)
+    def test_get_name_valid(self):
+        name = self.user.get_name(user_id=self.db_user.id)
+        self.assertEqual(name, "John Doe")
 
-    def test_get_role(self):
-        # Pretend get_role returns a string like 'student', 'admin', etc.
-        role = self.user.get_role(user_id=1)
-        self.assertIsInstance(role, str)
+    def test_get_name_invalid(self):
+        name = self.user.get_name(user_id=9999)
+        self.assertEqual(name, "")
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_get_role_valid(self):
+        role = self.user.get_role(user_id=self.db_user.id)
+        self.assertEqual(role, UserRole.STUDENT)
+
+    def test_get_role_invalid(self):
+        role = self.user.get_role(user_id=9999)
+        self.assertIsNone(role) # fallback
