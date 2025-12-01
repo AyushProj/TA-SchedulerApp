@@ -9,8 +9,7 @@
 <div class="card shadow-sm">
         <div class="card-body">
 
-            <form method="POST">
-                {% csrf_token %}
+            <form method="POST" {% csrf_token %}>
 
                 <!-- First Name -->
                 <div class="mb-3">
@@ -47,12 +46,12 @@
                 <!-- Buttons -->
                 <div class="mt-4 d-flex gap-2">
                     <button type="submit" class="btn btn-primary">Create Course</button>
-                    <a href="admin/courses/create/" class="btn btn-secondary">Cancel</a>
+                    <button onclick="window.location.href='courses.html';">
+                    Back
+                    </button>
                 </div>
 
-                <button onclick="window.location.href='courses.html';">
-                    Back
-                </button>
+
 
             </form>
 
