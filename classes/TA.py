@@ -7,7 +7,7 @@ from django.core.exceptions import ObjectDoesNotExist
 class TA(User):
 
     def __init__(self, email="", first_name="", last_name=""):
-        super().__init__(email=email, first_name=first_name, last_name=last_name)
+        super().__init__(email=email, first_name=first_name, last_name=last_name, password="DefaultPassword", role="ta")
 
 
     def propose_office_hours(self, start, end, software):
