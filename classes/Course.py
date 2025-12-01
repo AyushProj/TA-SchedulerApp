@@ -4,7 +4,6 @@ from django.core.exceptions import ObjectDoesNotExist
 class Course:
 
 
-
     def __init__(self, course_code, course_name, course_section, instructor_id):
         # attributes to inspect after construction
         self.model = None  # will hold the CourseModel instance if created
@@ -66,7 +65,7 @@ class Course:
             self.error = f"Unexpected error while creating course: {e}"
 
 
-    def delete_course(course_code):
+    def delete_course(self, course_code):
         try:
             course = CourseModel.objects.get(code=course_code)
             course.delete()
@@ -76,7 +75,7 @@ class Course:
             return False
 
 
-    def get_course_section(course_code):
+    def get_course_section(self, course_code):
         try:
             course = CourseModel.objects.get(code=course_code)
             return course.section
@@ -85,7 +84,7 @@ class Course:
             raise KeyError("Course not found")
 
 
-    def get_course_name(course_code):
+    def get_course_name(self, course_code):
         try:
             course = CourseModel.objects.get(code=course_code)
             return course.name
@@ -94,7 +93,7 @@ class Course:
             raise KeyError("Course not found")
 
 
-    def get_course_instructor_id(course_code):
+    def get_course_instructor_id(self, course_code):
         try:
             course = CourseModel.objects.get(code=course_code)
             return course.instructorId

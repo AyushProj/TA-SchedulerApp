@@ -4,7 +4,8 @@ from SchedulerApp import views
 urlpatterns = [
     # Main / Root
     path("", views.scheduler_home, name="scheduler_home"),
-    path("scheduler/", views.scheduler_home, name="scheduler_home_2"),
+
+    path("login/", views.loginView.as_view(), name="login"),
 
     # ADMIN
     path("admin/", views.admin_home, name="admin_home"),
@@ -85,7 +86,7 @@ urlpatterns = [
          name="instructor_upcoming_reservations"),
 
     path(
-        "scheduler/instructor/availability/<int:instructor_id>/",
+        "instructor/availability/<int:instructor_id>/",
         views.InstructorAvailabilityView.as_view(),
         name="instructor_availability"
     ),
@@ -106,12 +107,12 @@ urlpatterns = [
 
     # Reservation create + cancel
     path(
-        "scheduler/reservation/create/<int:office_hour_id>/",
+        "reservation/create/<int:office_hour_id>/",
         views.CreateReservationView.as_view(),
         name="reservation_create"
     ),
     path(
-        "scheduler/reservation/cancel/<int:reservation_id>/",
+        "reservation/cancel/<int:reservation_id>/",
         views.CancelReservationView.as_view(),
         name="reservation_cancel"
     ),
