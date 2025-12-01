@@ -60,12 +60,24 @@ class OfficeHourModel(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(99999)],
     )
 
-    day_of_week = models.CharField(default="M", max_length=1)
+    day_of_week = models.CharField(default="M", max_length=2, choices={
+        "M": "Monday",
+        "T": "Tuesday",
+        "W": "Wednesday",
+        "R": "Thursday",
+        "F": "Friday",
+        "Sa": "Saturday",
+        "Su": "Sunday"
+    })
     start_time = models.TimeField()
     end_time = models.TimeField()
     location = models.TextField(default='TBD')
     # OH status shoudld be added here
-    status = models.CharField(max_length=10, default='PENDING')
+    status = models.CharField(max_length=10, default='PENDING', choices={
+        "PENDING": "PENDING",
+        "APPROVED": "APPROVED",
+        "DENIED": "DENIED"
+    })
 
 #model for tardy report
 class TardyReport(models.Model):
