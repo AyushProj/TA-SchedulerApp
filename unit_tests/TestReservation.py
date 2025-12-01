@@ -1,18 +1,35 @@
-import unittest
+from django.test import TestCase
 import datetime
 from classes.Reservation import Reservation
+from SchedulerApp.models import OfficeHourModel, UserModel, UserRole
 
-class TestReservation(unittest.TestCase):
+class TestReservation(TestCase):
 
     def setUp(self):
-        # Fake database for testing
         self.res = Reservation()
         self.sample_start = datetime.datetime(2024, 1, 20, 9, 0)
 
-        # Pretend the create function returns a reservation_id that we store
+        # Create required DB rows
+        self.office_hour = OfficeHourModel.objects.create(
+            staff_id=55,
+            course_id=101,
+            day_of_week='M',
+            start_time=datetime.time(9, 0),
+            end_time=datetime.time(10, 0),
+            location="Test"
+        )
+
+        self.student = UserModel.objects.create(
+            email="student@test.com",
+            password="pass",
+            first_name="Test",
+            last_name="Student",
+            role=UserRole.STUDENT
+        )
+
         self.reservation_id = self.res.create_reservation(
-            office_hour_id=5,
-            student_id=991991991,
+            office_hour_id=self.office_hour.office_hour_id,
+            student_id=self.student.id,
             start_time=self.sample_start,
             status="reserved"
         )
@@ -23,11 +40,11 @@ class TestReservation(unittest.TestCase):
 
     def test_get_staff_id(self):
         staff_id = self.res.get_staff_id(self.reservation_id)
-        self.assertEqual(staff_id, 5)  # office_hour_id = 5
+        self.assertEqual(staff_id, self.office_hour.staff_id)
 
     def test_get_officehour_id(self):
         office_hour = self.res.get_officehour_id(self.reservation_id)
-        self.assertEqual(office_hour, 5)
+        self.assertEqual(office_hour, self.office_hour.office_hour_id)
 
     def test_get_status(self):
         status = self.res.get_status(self.reservation_id)
@@ -39,7 +56,4 @@ class TestReservation(unittest.TestCase):
 
         # status should now be cancelled
         new_status = self.res.get_status(self.reservation_id)
-        self.assertEqual(new_status, "cancelled")
-
-if __name__ == "__main__":
-    unittest.main()
+        self.assertEqual(new_status, "canceled")

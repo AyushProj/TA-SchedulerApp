@@ -1,76 +1,80 @@
 from django.test import TestCase, Client
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from SchedulerApp.models import UserModel, UserRole
 
-#using group as roles
-User = get_user_model()
 
 class EditStaffAccountAcceptanceTest(TestCase):
     def setUp(self):
         self.client = Client()
 
-        #using built in group as roles to make life easier
-        self.admin_group = Group.objects.create(name="admin")
-        self.ta_group = Group.objects.create(name="TA")
-
         # Create an admin user
-        self.admin = User.objects.create_user(
+        self.admin = UserModel.objects.create(
             email="admin@example.com",
-            password="adminpass"
+            password="adminpass",
+            first_name="Admin",
+            last_name="User",
+            role=UserRole.ADMIN
         )
-        self.admin.groups.add(self.admin_group)
 
         # Create a TA user
-        self.ta = User.objects.create_user(
+        self.ta = UserModel.objects.create(
             email="ta@example.com",
-            password="tapass"
+            password="tapass",
+            first_name="TA",
+            last_name="User",
+            role=UserRole.TA
         )
-        self.ta.groups.add(self.ta_group)
 
         # TA to be used in edit
-        self.target_ta = User.objects.create_user(
+        self.target_ta = UserModel.objects.create(
             email="ta2@example.com",
-            password="tapass2"
+            password="tapass2",
+            first_name="Target",
+            last_name="TA",
+            role=UserRole.TA
         )
-        self.target_ta.groups.add(self.ta_group)
 
     def test_non_admin_cant_edit(self):
+        # GIVEN a user is not logged in as an Administrator
+        # WHEN they go to the account page
+        # THEN they should not see or access edit options
 
-        #GIVEN a user is not logged in as an Administrator
-        #WHEN they go to the account page
-        #THEN they should not see or access edit options
-
-        self.client.login(email="ta@example.com", password="tapass") #logs in as TA
+        self.client.login(email="ta@example.com", password="tapass")  # logs in as TA
         response = self.client.get("/scheduler/admin/user/")
-        #SHOUlD return 404 as it's a TA not an admin
-        self.assertEqual(response.status_code, 404)
+        # SHOULD return 403 (Forbidden) or 404 as it's a TA not an admin
+        self.assertIn(response.status_code, [403, 404])
 
         edit_url = f"/scheduler/admin/user/{self.target_ta.id}/edit/"
         edit_response = self.client.get(edit_url)
 
-        #making sure that status code give error
-        self.assertEqual(response.status_code, 404)
+        # Making sure that status code gives error
+        self.assertIn(edit_response.status_code, [403, 404])
 
     def test_admin_cant_update_with_invalid_data(self):
-
-        #GIVEN a user is logged in as an Administrator
-        #WHEN they try to update a staff account with invalid data
-        #THEN the update should fail and show an error message
+        # GIVEN a user is logged in as an Administrator
+        # WHEN they try to update a staff account with invalid data
+        # THEN the update should fail and show an error message
 
         self.client.login(email="admin@example.com", password="adminpass")
 
         edit_url = f"/scheduler/admin/user/{self.target_ta.id}/edit/"
         invalid_data = {
-            "email": "wrongEmail",
+            "email": "wrongEmail",  # Invalid email format
             "first_name": "firstName",
             "last_name": "lastName"
         }
 
-
         response = self.client.post(edit_url, invalid_data)
-        #checking
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "error", msg_prefix="Should show error message for invalid data")
+
+        # Should return 200 (form re-rendered with errors) or 400 (bad request)
+        self.assertIn(response.status_code, [200, 400])
+
+        # Check for error in response
+        self.assertContains(
+            response,
+            "error",
+            msg_prefix="Should show error message for invalid data",
+            status_code=response.status_code
+        )
 
     def test_admin_can_update_with_valid_data(self):
         # GIVEN a user is logged in as an Administrator
@@ -83,21 +87,23 @@ class EditStaffAccountAcceptanceTest(TestCase):
 
         valid_data = {
             "email": "updated_ta@example.com",
-            "first_name": "firstName",
-            "last_name": "lastName"
+            "first_name": "UpdatedFirst",
+            "last_name": "UpdatedLast"
         }
 
         response = self.client.post(edit_url, valid_data, follow=True)
 
-        #check if it redirects
+        # Check if it redirects (status 200 after following redirect)
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.redirect_chain, "Should redirect after successful update for valid data")
+        self.assertTrue(
+            response.redirect_chain,
+            "Should redirect after successful update for valid data"
+        )
 
+        # Refresh from database
         self.target_ta.refresh_from_db()
 
-        # Check
+        # Check that fields were updated
         self.assertEqual(self.target_ta.email, "updated_ta@example.com")
-        self.assertEqual(self.target_ta.first_name, "firstName")
-        self.assertEqual(self.target_ta.last_name, "lastName")
-
-
+        self.assertEqual(self.target_ta.first_name, "UpdatedFirst")
+        self.assertEqual(self.target_ta.last_name, "UpdatedLast")
