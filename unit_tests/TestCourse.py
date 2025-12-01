@@ -4,10 +4,9 @@ from classes.Course import Course
 class TestCourse(TestCase):
 
     def setUp(self):
-        # Create Course object
         self.course = Course()
 
-        # Pretend create_course returns a course_id
+        # create in DB
         self.course_id = self.course.create_course(
             course_code=10101,
             course_name="CS361",
@@ -16,7 +15,6 @@ class TestCourse(TestCase):
         )
 
     def test_create_course(self):
-        # Should return an integer course ID
         self.assertIsInstance(self.course_id, int)
 
     def test_get_course_name(self):
@@ -34,5 +32,6 @@ class TestCourse(TestCase):
     def test_delete_course(self):
         result = self.course.delete_course(self.course_id)
         self.assertTrue(result)
+
         with self.assertRaises(KeyError):
-         self.course.get_course_name(self.course_id)
+            self.course.get_course_name(self.course_id)
