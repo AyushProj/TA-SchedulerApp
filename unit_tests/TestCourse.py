@@ -28,3 +28,5 @@ class TestCourse(TestCase):
         self.assertTrue(result)
         with self.assertRaises(KeyError):
          self.course.get_course_name(course_code=10101)
+
+    # To Do: Write tests for constructor

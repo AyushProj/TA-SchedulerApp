@@ -43,26 +43,17 @@ class TestUser(TestCase):
     #     self.assertTrue(result)
 
     def test_get_first_name_valid(self):
-        name = self.user.get_first_name(email="user@test.com")
+        name = self.user.get_first_name()
         self.assertEqual(name, "John")
 
     def test_get_last_name_valid(self):
-        name = self.user.get_last_name(email="user@test.com")
+        name = self.user.get_last_name()
         self.assertEqual(name, "Doe")
 
 
-    def test_get_first_name_invalid(self):
-        name = self.user.get_first_name(email="invalid@test.com")
-        self.assertFalse(name)
-
-    def test_get_last_name_invalid(self):
-        name = self.user.get_first_name(email="invalid@test.com")
-        self.assertFalse(name)
-
     def test_get_role_valid(self):
-        role = self.user.get_role(email="user@test.com")
+        role = self.user.get_role()
         self.assertEqual(role, UserRole.STUDENT)
 
-    def test_get_role_invalid(self):
-        role = self.user.get_role(email="invalid@test.com")
-        self.assertIsNone(role) # fallback
+
+    #To Do: Write tests for constructor

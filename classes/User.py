@@ -88,8 +88,8 @@ class User:
 
 
 
-
-    def login(self, email, password):
+    @staticmethod
+    def login(email, password):
         try:
             user = UserModel.objects.get(email=email)
             if user.password == password:
@@ -99,24 +99,24 @@ class User:
             return None
 
 
-    def get_first_name(self, email):
+    def get_first_name(self):
         try:
-            user = UserModel.objects.get(email=email)
+            user = UserModel.objects.get(email=self.email)
             return f"{user.first_name}"
         except ObjectDoesNotExist:
             return False
 
 
-    def get_last_name(self, email):
+    def get_last_name(self):
         try:
-            user = UserModel.objects.get(email=email)
+            user = UserModel.objects.get(email=self.email)
             return f"{user.last_name}"
         except ObjectDoesNotExist:
             return ""
 
-    def get_role(self, email):
+    def get_role(self):
         try:
-            user = UserModel.objects.get(email=email)
+            user = UserModel.objects.get(email=self.email)
             return user.role
         except ObjectDoesNotExist:
             return None
