@@ -1,7 +1,7 @@
 from symtable import Class
 
 from django.views import View
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 
 from classes.Admin import Administrator
@@ -93,8 +93,9 @@ class LogoutView(View):
 class AdminStaffListView(View):
     def get(self, request):
 
-        user_id = request.session.get("user_id")
-        user = UserModel.objects.filter(id=user_id).first() if user_id else None
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
 
 
         staff_qs = UserModel.objects.all().order_by("last_name", "first_name")
@@ -122,6 +123,9 @@ class AdminStaffCreateView(View):
         # Logged-in user for base.html
 
         user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
 
         return render(
             request,
@@ -159,6 +163,11 @@ class AdminStaffCreateView(View):
 
 class AdminStaffEditView(View):
     def get(self, request, staff_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+
         staff = get_object_or_404(UserModel, pk=staff_id)
         return HttpResponse(f"Edit staff form for {staff.email}")
 
@@ -181,6 +190,11 @@ class AdminStaffEditView(View):
 
 class AdminStaffDeleteView(View):
     def get(self, request, staff_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+
         return HttpResponse("Confirm deletion")
 
     def post(self, request, staff_id):
@@ -202,8 +216,9 @@ class AdminCourseListView(View):
     def get(self, request):
         # get user from session by email
 
-        user_id = request.session.get("user_id")
-        user = User.get_by_id(user_id)
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
 
         courses_qs = CourseModel.objects.filter().order_by("name", "section")
 
@@ -228,6 +243,9 @@ class AdminCourseListView(View):
 
 class AdminCourseCreateView(View):
     def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
         return HttpResponse("Create course form")
 
     def post(self, request):
@@ -261,6 +279,10 @@ class AdminCourseCreateView(View):
 
 class AdminCourseDeleteView(View):
     def post(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         try:
 
             Course.delete_course(course_id)
@@ -274,6 +296,10 @@ class AdminCourseDeleteView(View):
 # Placeholder required by acceptance tests
 class AdminCourseSectionAssignStaffView(View):
     def get(self, request, course_id, section_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         return HttpResponse("Assign staff placeholder")
 
     def post(self, request, course_id, section_id):
@@ -282,15 +308,27 @@ class AdminCourseSectionAssignStaffView(View):
 
 class AdminCourseOfficeHoursView(View):
     def get(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         return HttpResponse("Course office hours placeholder")
 
 
 class AdminStaffOfficeHoursView(View):
     def get(self, request, staff_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         return HttpResponse("Staff office hours placeholder")
 
 class AdminOfficeHoursView(View):
     def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         return HttpResponse("Office hours placeholder")
 
 
