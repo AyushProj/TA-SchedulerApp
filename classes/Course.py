@@ -65,7 +65,8 @@ class Course:
             self.error = f"Unexpected error while creating course: {e}"
 
 
-    def delete_course(self, course_code):
+    @staticmethod
+    def delete_course(course_code):
         try:
             course = CourseModel.objects.get(code=course_code)
             course.delete()

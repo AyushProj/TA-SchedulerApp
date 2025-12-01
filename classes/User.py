@@ -76,7 +76,7 @@ class User:
             )
 
             # Store created model & fields on this object
-            self.model = user
+            #self.model = user - not sure do we need it
             self.email = user.email
             self.first_name = user.first_name
             self.last_name = user.last_name
@@ -87,6 +87,14 @@ class User:
             self.error = str(e)
 
 
+
+
+    @staticmethod
+    def get_by_id(id):
+        try:
+            return UserModel.objects.get(id=id)
+        except ObjectDoesNotExist:
+            return None
 
     @staticmethod
     def login(email, password):

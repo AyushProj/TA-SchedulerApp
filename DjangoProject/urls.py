@@ -3,19 +3,23 @@ from SchedulerApp import views
 
 urlpatterns = [
     # Main / Root
-    path("", views.scheduler_home, name="scheduler_home"),
+    path("", views.SchedulerHomeView.as_view(), name="scheduler_home"),
 
-    path("login/", views.loginView.as_view(), name="login"),
+    path("login/", views.LoginView.as_view(), name="login"),
+    path("logout/", views.LogoutView.as_view(), name="login"),
 
     # ADMIN
-    path("admin/", views.admin_home, name="admin_home"),
+
+    #path("admin/", views.admin_home, name="admin_home"),
 
     # Staff
     path("admin/staff/", views.AdminStaffListView.as_view(), name="admin_staff_list"),
     path("admin/staff/create/", views.AdminStaffCreateView.as_view(), name="admin_staff_create"),
     path("admin/staff/<int:staff_id>/edit/", views.AdminStaffEditView.as_view(), name="admin_staff_edit"),
+
     path("admin/staff/<int:staff_id>/delete/", views.AdminStaffDeleteView.as_view(), name="admin_staff_delete"),
 
+    path("admin/office_hours/", views.AdminOfficeHoursView.as_view(), name="admin_office_hours"),
     # Courses
     path("admin/courses/", views.AdminCourseListView.as_view(), name="admin_course_list"),
     path("admin/courses/create/", views.AdminCourseCreateView.as_view(), name="admin_course_create"),
@@ -37,9 +41,14 @@ urlpatterns = [
         views.AdminStaffOfficeHoursView.as_view(),
         name="admin_staff_office_hours"
     ),
+path(
+        "admin/courses/<int:course_id>/delete/",
+        views.AdminCourseDeleteView.as_view(),
+        name="delete_course",
+    ),
 
     # INSTRUCTOR
-    path("instructor/", views.InstructorHomeView.as_view(), name="instructor_home"),
+
 
     path(
         "instructor/courses/<int:course_id>/office_hours/",
@@ -82,7 +91,7 @@ urlpatterns = [
     path("instructor/reports/noshow/", views.InstructorReportNoShowView.as_view(), name="instructor_report_noshow"),
     path("instructor/reports/create/", views.InstructorReportCreateView.as_view(), name="instructor_report_create"),
 
-    path("instructor/upcomming_reservations/", views.InstructorUpcomingReservationsView.as_view(),
+    path("instructor/upcoming_reservations/", views.InstructorUpcomingReservationsView.as_view(),
          name="instructor_upcoming_reservations"),
 
     path(
@@ -93,7 +102,7 @@ urlpatterns = [
 
     # TA
 
-    path("ta/", views.TAHomeView.as_view(), name="ta_home"),
+
     path("ta/office_hours/", views.TAOfficeHoursView.as_view(), name="ta_office_hours"),
     path("ta/office_hours/propose/", views.TAProposeOfficeHoursView.as_view(), name="ta_office_hours_propose"),
     path("ta/office_hours/<int:course_id>/", views.TAOfficeHoursForCourseView.as_view(), name="ta_office_hours_for_course"),
@@ -101,7 +110,7 @@ urlpatterns = [
     path("ta/create_report/", views.TARecordAttendanceView.as_view(), name="ta_record_attendance"),
 
     # STUDENT
-    path("student/", views.StudentHomeView.as_view(), name="student_home"),
+
     path("student/office_hour/", views.StudentOfficeHourView.as_view(), name="student_office_hour"),
     path("student/upcoming_reservation/", views.StudentUpcomingReservationView.as_view(), name="student_upcoming_reservation"),
 
