@@ -1,8 +1,10 @@
 from SchedulerApp.models import OfficeHourModel
+from django.core.exceptions import ObjectDoesNotExist
 
-class OfficeHours:
 
-    def propose(self, staff_id, course_id, day_of_week, start_time, end_time, location):
+class Office_hours:   # must match your import
+    def propose(self, staff_id, course_id, day_of_week, start_time, end_time, location, status="PENDING"):
+
         office_hour = OfficeHourModel.objects.create(
             staff_id=staff_id,
             course_id=course_id,
@@ -10,43 +12,55 @@ class OfficeHours:
             start_time=start_time,
             end_time=end_time,
             location=location,
-            status='PENDING'
+            status=status
         )
 
-        return office_hour
-
+        return office_hour.office_hour_id
 
     def approve(self, office_hour_id):
-        office_hour = OfficeHourModel.objects.get(id=office_hour_id)
-        office_hour.status = "APPROVED"
-        office_hour.save()
-        return office_hour
+        try:
+            office_hour = OfficeHourModel.objects.get(office_hour_id=office_hour_id)
+            office_hour.status = "APPROVED"
+            office_hour.save()
+            return True
+        except OfficeHourModel.DoesNotExist:
+            return False
 
-    def deny(self,office_hour_id):
-        office_hour = OfficeHourModel.objects.get(id=office_hour_id)
-        office_hour.status = "DENIED"
-        office_hour.save()
-        return office_hour
+    def deny(self, office_hour_id):
+        try:
+            office_hour = OfficeHourModel.objects.get(office_hour_id=office_hour_id)
+            office_hour.status = "DENIED"
+            office_hour.save()
+            return True
+        except OfficeHourModel.DoesNotExist:
+            return False
 
     def delete(self, office_hour_id):
-        office_hour = OfficeHourModel.objects.get(id=office_hour_id)
-        office_hour.delete()
-        return True
+        try:
+            office_hour = OfficeHourModel.objects.get(office_hour_id=office_hour_id)
+            office_hour.delete()
+            return True
+        except OfficeHourModel.DoesNotExist:
+            return False
+
+
+    def _get(self, office_hour_id):
+        try:
+            return OfficeHourModel.objects.get(office_hour_id=office_hour_id)
+        except ObjectDoesNotExist:
+            raise KeyError("Office hour does not exist")
 
     def get_staff_id(self, office_hour_id):
-        return OfficeHourModel.objects.get(id=office_hour_id).staff_id
+        return self._get(office_hour_id).staff_id
 
     def get_course_id(self, office_hour_id):
-        return OfficeHourModel.objects.get(id=office_hour_id).course_id
+        return self._get(office_hour_id).course_id
 
     def get_start_time(self, office_hour_id):
-        return OfficeHourModel.objects.get(id=office_hour_id).start_time
+        return self._get(office_hour_id).start_time
 
     def get_end_time(self, office_hour_id):
-        return OfficeHourModel.objects.get(id=office_hour_id).end_time
+        return self._get(office_hour_id).end_time
 
     def get_day_of_week(self, office_hour_id):
-        return OfficeHourModel.objects.get(id=office_hour_id).day_of_week
-
-
-
+        return self._get(office_hour_id).day_of_week
