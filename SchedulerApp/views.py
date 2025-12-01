@@ -1,5 +1,7 @@
+from symtable import Class
+
 from django.views import View
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 
 from classes.Admin import Administrator
@@ -20,6 +22,7 @@ from SchedulerApp.models import (
 # HELPERS
 # =============================================================================
 
+
 def get_admin():
     """Return a domain Administrator object. No login required for acceptance tests."""
     return Administrator(email="admin@uwm.edu", first_name="Admin", last_name="User")
@@ -30,24 +33,20 @@ def render_error(msg):
     return HttpResponse(f"error {msg}", status=200)
 
 
-def scheduler_home(request):
-    return render(request, "SchedulerApp/base.html")
+class SchedulerHomeView(View):
 
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        return render(request, "SchedulerApp/base.html",{"user": user})
 
-def admin_home(request):
-    return HttpResponse("Admin home")
 
 
 # =============================================================================
 # ADMIN — STAFF MANAGEMENT
 # =============================================================================
 
-class AdminStaffListView(View):
-    def get(self, request):
-        return HttpResponse("Staff list")
 
-
-class loginView(View):
+class LoginView(View):
     def get(self, request):
         # Just show the login form
         return render(request, "SchedulerApp/login.html")
@@ -81,55 +80,102 @@ class loginView(View):
         request.session["user_email"] = user.email
 
         # Redirect based on role
-        if user.role == UserRole.ADMIN:
-            return redirect("/admin")
-        elif user.role == UserRole.INSTRUCTOR:
-            return redirect("/instructor")
-        elif user.role == UserRole.TA:
-            return redirect("/ta")
-        else:  # Student
-            return redirect("/student")
+        return render(request, "SchedulerApp/base.html", {"user": user})
 
 class LogoutView(View):
     def get(self, request):
-        # Clear all session data
-        request.session.flush()
-        return redirect("/login")
+        request.session.flush()   # clears all session data safely
+        return redirect("/login") # send user to the login page
 
 
 
+
+class AdminStaffListView(View):
+    def get(self, request):
+
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+
+        staff_qs = UserModel.objects.all().order_by("last_name", "first_name")
+
+
+        staff_rows = []
+        for s in staff_qs:
+
+            staff_rows.append({
+                "id": s.id,                    # primary key (probably email)
+                "first_name": s.first_name,
+                "last_name": s.last_name,
+                "email": getattr(s, "email", s.id),
+                "role": getattr(s, "role", ""),  # adjust if role is FK/choice
+            })
+
+        return render(
+            request,
+            "SchedulerApp/admin/staff.html",
+            {"staff": staff_rows, "user": user},
+        )
 
 class AdminStaffCreateView(View):
     def get(self, request):
-        return render(request, "SchedulerApp/admin/staff_create.html")
+        # Logged-in user for base.html
 
-    def post(self, request):
-        email = request.POST.get("email", "").strip()
-        role = request.POST.get("role", "").strip()
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
 
-        if not email or not role:
-            return render_error("This field is required")
 
-        admin = get_admin()
-        result = admin.create_staff_account(email, role)
-
-        if result["status"] == "error":
-            return render_error("This field is required")
-
-        # Mirror into DB
-        UserModel.objects.create(
-            email=email,
-            password="pass123",
-            first_name=email.split("@")[0],
-            last_name="User",
-            role=role,
+        return render(
+            request,
+            "SchedulerApp/admin/staff_create.html",
+            {"user": user},
         )
 
+    def post(self, request):
+
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "").strip()
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+        role = request.POST.get("role", "").strip()
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        if not (email and password and first_name and last_name and role):
+            return render(
+                request,
+                "SchedulerApp/admin/staff_create.html",
+                {
+                    "user": user,
+                    "error": "All fields are required.",
+                    "email": email,
+                    "password": password,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "role": role,
+                },
+            )
+
+        new_user = User(
+            email=email,
+            password=password,
+            first_name=first_name,  # <- uses what you typed
+            last_name=last_name,  # <- uses what you typed
+            role=role,
+        )
         return redirect("/admin/staff/")
 
 
 class AdminStaffEditView(View):
     def get(self, request, staff_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+
         staff = get_object_or_404(UserModel, pk=staff_id)
         return HttpResponse(f"Edit staff form for {staff.email}")
 
@@ -152,6 +198,11 @@ class AdminStaffEditView(View):
 
 class AdminStaffDeleteView(View):
     def get(self, request, staff_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+
         return HttpResponse("Confirm deletion")
 
     def post(self, request, staff_id):
@@ -168,28 +219,41 @@ class AdminStaffDeleteView(View):
 # ADMIN — COURSE MANAGEMENT
 # =============================================================================
 
+
 class AdminCourseListView(View):
     def get(self, request):
-        all_courses = CourseModel.objects.all().order_by("name", "section")
+        # get user from session by email
 
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        courses_qs = CourseModel.objects.filter().order_by("name", "section")
+
+        # Convert to simple rows for your template
         course_rows = []
-        for c in all_courses:
-            cid = c.code
+        for c in courses_qs:
+            instructor = User.get_by_id(c.instructorId)
             course_rows.append({
-                "id": cid,
-                "name": Course.get_course_name(cid),
-                "section": Course.Course.get_course_section(cid),
-                "instructor_first_name": User.User.get_first_name(Course.Course.get_course_instructor_id(cid)),
-                "instructor_last_name": User.User.get_last_name(Course.Course.get_course_instructor_id(cid)),
+                "id": c.code,
+                "name": c.name,
+                "section": c.section,
+                "instructor_first_name": instructor.first_name,
+                "instructor_last_name": instructor.last_name,
             })
 
-        return render(request, "SchedulerApp/admin/courses.html", {"courses": course_rows})
-
-
+        return render(
+            request,
+            "SchedulerApp/admin/courses.html",
+            {"courses": course_rows, "user": user},
+        )
 
 
 class AdminCourseCreateView(View):
     def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
         return HttpResponse("Create course form")
 
     def post(self, request):
@@ -222,22 +286,28 @@ class AdminCourseCreateView(View):
 
 
 class AdminCourseDeleteView(View):
-    def get(self, request, course_id):
-        return HttpResponse("Course deletion confirm")
-
     def post(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         try:
-            course = CourseModel.objects.get(code=course_id)
-            course.delete()
+
+            Course.delete_course(course_id)
         except CourseModel.DoesNotExist:
             return HttpResponse("Course not found", status=404)
 
         return redirect("/admin/courses/")
 
 
+
 # Placeholder required by acceptance tests
 class AdminCourseSectionAssignStaffView(View):
     def get(self, request, course_id, section_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         return HttpResponse("Assign staff placeholder")
 
     def post(self, request, course_id, section_id):
@@ -246,12 +316,28 @@ class AdminCourseSectionAssignStaffView(View):
 
 class AdminCourseOfficeHoursView(View):
     def get(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         return HttpResponse("Course office hours placeholder")
 
 
 class AdminStaffOfficeHoursView(View):
     def get(self, request, staff_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
         return HttpResponse("Staff office hours placeholder")
+
+class AdminOfficeHoursView(View):
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        return HttpResponse("Office hours placeholder")
 
 
 # =============================================================================
