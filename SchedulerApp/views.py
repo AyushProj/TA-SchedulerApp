@@ -134,12 +134,17 @@ class AdminStaffCreateView(View):
         )
 
     def post(self, request):
+
         email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "").strip()
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
         role = request.POST.get("role", "").strip()
-
         user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
 
-        if not email or not role:
+        if not (email and password and first_name and last_name and role):
             return render(
                 request,
                 "SchedulerApp/admin/staff_create.html",
@@ -147,15 +152,18 @@ class AdminStaffCreateView(View):
                     "user": user,
                     "error": "All fields are required.",
                     "email": email,
+                    "password": password,
+                    "first_name": first_name,
+                    "last_name": last_name,
                     "role": role,
                 },
             )
 
         new_user = User(
             email=email,
-            password="pass123",
-            first_name=email.split("@")[0],
-            last_name="User",
+            password=password,
+            first_name=first_name,  # <- uses what you typed
+            last_name=last_name,  # <- uses what you typed
             role=role,
         )
         return redirect("/admin/staff/")
