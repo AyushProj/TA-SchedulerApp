@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from User import User
+from classes.User import User
 
 
 class Staff(User, ABC):
