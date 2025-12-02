@@ -358,6 +358,23 @@ class AdminStaffEditView(View):
         }
         return render(request, "SchedulerApp/admin/staff_edit.html", context)
 
+    def get(self, request, staff_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        staff = get_object_or_404(UserModel, pk=staff_id)
+
+        context = {
+            "user": user,
+            "staff_id": staff.id,
+            "first_name": staff.first_name,
+            "last_name": staff.last_name,
+            "email": staff.email,
+            "role": staff.role,  # shown read-only in the form
+        }
+        return render(request, "SchedulerApp/admin/staff_edit.html", context)
+
     def post(self, request, staff_id):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
