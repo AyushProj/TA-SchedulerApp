@@ -50,7 +50,6 @@ class OfficeHourModel(models.Model):
     staff_id = models.ForeignKey(
         UserModel,
         on_delete=models.CASCADE,
-        limit_choices_to={'role': 'INSTRUCTOR'},  # Only instructors are assigned office hours
         validators=[MinValueValidator(0), MaxValueValidator(99999)]  #Ensures five digit IDs
     )
 
