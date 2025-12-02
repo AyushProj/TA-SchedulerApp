@@ -116,16 +116,16 @@ class AdminCreateCourseAcceptanceTests(TestCase):
         # WHEN they try to create a course
         # THEN they should be blocked
 
-        # Create a TA user
+        # Create a ta user
         ta = UserModel.objects.create(
             email="ta@example.com",
             password="tapass",
-            first_name="TA",
+            first_name="ta",
             last_name="User",
             role=UserRole.TA
         )
 
-        # Set TA in session
+        # Set ta in session
         session = self.client.session
         session['user_id'] = ta.id
         session['user_role'] = ta.role

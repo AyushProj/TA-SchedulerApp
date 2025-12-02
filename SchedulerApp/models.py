@@ -10,7 +10,7 @@ from django.db.models import Q
 class UserRole(models.TextChoices):
     ADMIN = "Admin"
     INSTRUCTOR = "Instructor"
-    TA = "TA"
+    TA = "ta"
     STUDENT = "Student"
 
 class UserModel(models.Model):
@@ -97,7 +97,7 @@ class TardyReportModel(models.Model):
     reporter = models.ForeignKey(
         UserModel,
         on_delete=models.CASCADE,
-        limit_choices_to=Q(role='TA') | Q(role='INSTRUCTOR') # restrict to TA users (enforced only in forms/admin, not DB-level)
+        limit_choices_to=Q(role='ta') | Q(role='INSTRUCTOR') # restrict to ta users (enforced only in forms/admin, not DB-level)
     )
     student_id = models.IntegerField()
     tardy = models.BooleanField(default=False)
@@ -105,7 +105,7 @@ class TardyReportModel(models.Model):
     timestamp = models.DateTimeField()
 
     def __str__(self):
-        return f"Report #{self.pk} by TA {self.reporter_id} for Student {self.student_id} - Tardy: {self.tardy}, Absent: {self.absent} at {self.timestamp}"
+        return f"Report #{self.pk} by ta {self.reporter_id} for Student {self.student_id} - Tardy: {self.tardy}, Absent: {self.absent} at {self.timestamp}"
 class ReservationStatus(models.TextChoices):
     RESERVED = "Reserved"
     CANCELED = "Canceled"

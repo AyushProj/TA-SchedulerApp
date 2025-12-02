@@ -18,7 +18,7 @@ class TestReservation(TestCase):
             first_name="Bon",
             last_name="Jovi",
             password="password",
-            role="TA"
+            role="ta"
         )
         self.instructor = UserModel.objects.create(
             email="instructor@uwm.edu",

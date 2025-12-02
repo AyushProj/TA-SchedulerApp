@@ -1,11 +1,9 @@
-from symtable import Class
 
 from django.views import View
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 
-from classes import Admin
 from classes.Admin import Administrator
 from classes.TA import TA
 from classes.Course import Course
@@ -107,7 +105,8 @@ class LoginView(View):
         elif user.role == UserRole.INSTRUCTOR:
             return redirect("instructor_home")
 
-        return redirect("student_home")
+        elif user.role == UserRole.STUDENT:
+            return HttpResponse("Student home placeholder")
 
 
 
@@ -649,7 +648,7 @@ class AdminCourseSectionAssignTaView(View):
                     "assigned_tas": assigned_tas,
                     "unassigned_tas": unassigned_tas,
                     "user": user,
-                    "error": "TA with this email was not found or is not a TA.",
+                    "error": "ta with this email was not found or is not a ta.",
                 },
             )
 
@@ -691,7 +690,7 @@ class AdminOfficeHoursView(View):
 
 
 # =============================================================================
-# TA — FULL REAL IMPLEMENTATION USING classes.TA
+# ta — FULL REAL IMPLEMENTATION USING classes.ta
 # =============================================================================
 
 class TAHomeView(View):
@@ -709,7 +708,7 @@ class TAOfficeHoursView(View):
     def get(self, request):
         email = request.GET.get("email", "")
         ta = TA(email=email)
-        result = ta.view_meeting_times(0)  # your TA method signature
+        result = ta.view_meeting_times(0)  # your ta method signature
         return HttpResponse(str(result))
 
 
@@ -721,7 +720,7 @@ class TAOfficeHoursForCourseView(View):
         return HttpResponse(f"Office hours for {course_id}: {len(oh_list)} found")
 
 
-# TA — PROPOSE OFFICE HOURS
+# ta — PROPOSE OFFICE HOURS
 
 DAY_CHOICES = {
     "M": "Monday",
@@ -779,25 +778,20 @@ class TAProposeOfficeHoursView(View):
             for a in assignments
         ]
 
+        # ---------------- VALIDATION ----------------
         errors = {}
 
-        # Field validations
         if not course_id:
             errors["course_id"] = "Please select a course."
-
         if not day:
             errors["day_of_week"] = "Please select a day."
-
         if not start_time:
             errors["start_time"] = "Please enter start time."
-
         if not end_time:
             errors["end_time"] = "Please enter end time."
-
         if not software:
             errors["software"] = "Please choose a software."
 
-        # Try parsing times only if provided
         import datetime
         if start_time and end_time and "start_time" not in errors and "end_time" not in errors:
             try:
@@ -809,7 +803,6 @@ class TAProposeOfficeHoursView(View):
                 errors["start_time"] = "Invalid time format."
                 errors["end_time"] = "Invalid time format."
 
-        # If any errors then stay on page
         if errors:
             return render(
                 request,
@@ -818,8 +811,8 @@ class TAProposeOfficeHoursView(View):
                     "user": user,
                     "courses": courses,
                     "errors": errors,
-                    "old": request.POST,  # keep filled values
-                }
+                    "old": request.POST,
+                },
             )
 
         try:
@@ -834,9 +827,19 @@ class TAProposeOfficeHoursView(View):
                     "courses": courses,
                     "errors": errors,
                     "old": request.POST,
-                }
+                },
             )
 
+        # ---------------- SAVE TO DATABASE ----------------
+        OfficeHourModel.objects.create(
+            staff_id=user.id,
+            course_id=course.code,
+            day_of_week=day,
+            start_time=start,
+            end_time=end,
+            location=software,
+            status="PENDING",
+        )
 
         office_hour_id = Office_hours.propose(
             staff_id=user.id,
@@ -858,6 +861,7 @@ class TAProposeOfficeHoursView(View):
             },
         )
 
+
 class TAUpcomingReservationsView(View):
     def get(self, request):
         # Logged-in user from session
@@ -870,7 +874,7 @@ class TAUpcomingReservationsView(View):
         now = timezone.now()
 
         # Upcoming reservations:
-        #   - For this TA
+        #   - For this ta
         #   - status == "Reserved"
         #   - start_time in the future
         #   - ordered by start_time

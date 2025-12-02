@@ -13,7 +13,7 @@ class TestAdminDeleteStaffAcc(TestCase):
             role=UserRole.ADMIN
         )
 
-        # Staff user (TA)
+        # Staff user (ta)
         self.staff_user = UserModel.objects.create(
             email="staff@uwm.edu",
             password="123",
@@ -153,11 +153,11 @@ class TestAdminDeleteStaffAcc(TestCase):
         # WHEN they try to delete a staff account
         # THEN they should be blocked
 
-        # Create and login as TA
+        # Create and login as ta
         ta = UserModel.objects.create(
             email="ta@example.com",
             password="tapass",
-            first_name="TA",
+            first_name="ta",
             last_name="User",
             role=UserRole.TA
         )

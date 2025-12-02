@@ -55,11 +55,11 @@ class User:
             }
 
             if role is None or str(role).strip() == "":
-                raise ValueError("Invalid role. Must be Admin, Instructor, TA, or Student.")
+                raise ValueError("Invalid role. Must be Admin, Instructor, ta, or Student.")
             else:
                 role_str = str(role).strip().lower()
                 if role_str not in role_map:
-                    raise ValueError("Invalid role. Must be Admin, Instructor, TA, or Student.")
+                    raise ValueError("Invalid role. Must be Admin, Instructor, ta, or Student.")
                 role_value = role_map[role_str]
 
             # ---------- UNIQUENESS CHECK (EMAIL) ----------
