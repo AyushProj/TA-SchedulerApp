@@ -465,15 +465,129 @@ class TAOfficeHoursForCourseView(View):
 
 
 class TAProposeOfficeHoursView(View):
+
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can propose office hours.")
+
+        # 1. fetch TA's courses through StaffAssignmentModel
+        assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
+
+        # Build dropdown list: list of dict {id, name}
+        courses = []
+        for a in assignments:
+            course = a.course
+            courses.append({
+                "id": course.code,
+                "name": f"{course.code} - {course.name} ({course.section})"
+            })
+
+        return render(
+            request,
+            "SchedulerApp/ta/propose_office_hour.html",
+            {"user": user, "courses": courses}
+        )
+
     def post(self, request):
-        email = request.POST.get("email", "")
-        start = request.POST.get("start", "")
-        end = request.POST.get("end", "")
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can propose office hours.")
+
+        # Get form fields
+        course_id = request.POST.get("course_id", "")
+        day = request.POST.get("day_of_week", "")
+        start_time = request.POST.get("start_time", "")
+        end_time = request.POST.get("end_time", "")
         software = request.POST.get("software", "")
 
-        ta = TA(email=email)
-        result = ta.propose_office_hours(start, end, software)
-        return HttpResponse(str(result))
+        # For displaying dropdown list again
+        assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
+        courses = [{"id": a.course.code, "name": f"{a.course.code} - {a.course.name} ({a.course.section})"} for a in
+                   assignments]
+
+        errors = {}
+
+        # Field validations
+        if not course_id:
+            errors["course_id"] = "Please select a course."
+
+        if not day:
+            errors["day_of_week"] = "Please select a day."
+
+        if not start_time:
+            errors["start_time"] = "Please enter start time."
+
+        if not end_time:
+            errors["end_time"] = "Please enter end time."
+
+        if not software:
+            errors["software"] = "Please choose a software."
+
+        # Try parsing times only if provided
+        import datetime
+        if start_time and end_time:
+            try:
+                start = datetime.datetime.strptime(start_time, "%H:%M").time()
+                end = datetime.datetime.strptime(end_time, "%H:%M").time()
+                if end <= start:
+                    errors["end_time"] = "End time must be later than start time."
+            except:
+                errors["start_time"] = "Invalid time format."
+                errors["end_time"] = "Invalid time format."
+
+        # If any errors → stay on page
+        if errors:
+            return render(
+                request,
+                "SchedulerApp/ta/propose_office_hour.html",
+                {
+                    "user": user,
+                    "courses": courses,
+                    "errors": errors,
+                    "old": request.POST,  # keep filled values
+                }
+            )
+
+        # Validate course exists
+        try:
+            course = CourseModel.objects.get(code=course_id)
+        except CourseModel.DoesNotExist:
+            errors["course_id"] = "Invalid course."
+            return render(
+                request,
+                "SchedulerApp/ta/propose_office_hour.html",
+                {
+                    "user": user,
+                    "courses": courses,
+                    "errors": errors,
+                    "old": request.POST,
+                }
+            )
+
+        # Create Office Hour
+        OfficeHourModel.objects.create(
+            staff_id=user.id,
+            course_id=course.code,
+            day_of_week=day,
+            start_time=start,
+            end_time=end,
+            location=software,
+            status="PENDING"
+        )
+
+        # SUCCESS
+        return render(
+            request,
+            "SchedulerApp/ta/propose_office_hour.html",
+            {
+                "user": user,
+                "courses": courses,
+                "success": "Office Hour submitted successfully!"
+            },
+        )
 
 
 class TAUpcomingReservationsView(View):
