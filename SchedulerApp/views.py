@@ -254,7 +254,11 @@ class AdminCourseCreateView(View):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
-        return HttpResponse("Create course form")
+        return render(
+            request,
+            "SchedulerApp/admin/create_course.html",
+            context={"user": user}
+        )
 
     def post(self, request):
         code_raw = request.POST.get("code", "").strip()
