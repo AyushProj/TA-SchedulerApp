@@ -100,7 +100,7 @@ class ReservationStatus(models.TextChoices):
     ATTENDED = "Attended"
 
 
-class Reservation(models.Model):
+class ReservationModel(models.Model):
     office_hour = models.ForeignKey(
         OfficeHourModel,
         on_delete=models.CASCADE,
