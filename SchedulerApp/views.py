@@ -15,6 +15,7 @@ from SchedulerApp.models import (
     CourseModel,
     Reservation,
     OfficeHourModel,
+    StaffAssignmentModel,
 )
 
 
@@ -302,17 +303,70 @@ class AdminCourseDeleteView(View):
 
 
 # Placeholder required by acceptance tests
-class AdminCourseSectionAssignStaffView(View):
-    def get(self, request, course_id, section_id):
+class AdminCourseSectionAssignTaView(View):
+    def get(self, request, course_id):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-        return HttpResponse("Assign staff placeholder")
+        # pk == primary key (your code field)
+        course = get_object_or_404(CourseModel, pk=course_id)
 
-    def post(self, request, course_id, section_id):
-        return HttpResponse("Assign staff placeholder")
+        tas = (
+            UserModel.objects
+            .filter(role=UserRole.TA)
+            .order_by("last_name", "first_name")
+        )
 
+        return render(
+            request,
+            "SchedulerApp/admin/course_section_assign_ta.html",
+            {
+                "course": course,
+                "course_id": course_id,  # 👈 add this
+                "tas": tas,
+                "user": user,
+            },
+        )
+
+    def post(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        course = get_object_or_404(CourseModel, pk=course_id)
+
+        ta_email = request.POST.get("ta_email", "").strip().lower()
+        ta = UserModel.objects.filter(email=ta_email, role=UserRole.TA).first()
+
+        if not ta:
+            tas = (
+                UserModel.objects
+                .filter(role=UserRole.TA)
+                .order_by("last_name", "first_name")
+            )
+            return render(
+                request,
+                "SchedulerApp/admin/course_section_assign_ta.html",
+                {
+                    "course": course,
+                    "course_id": course_id,  # 👈 again here
+                    "tas": tas,
+                    "user": user,
+                    "error": "TA with this email was not found or is not a TA.",
+                },
+            )
+
+        StaffAssignmentModel.objects.get_or_create(
+            course=course,
+            staff=ta,
+        )
+
+        # Use the URL name + course_id instead of rebuilding the path
+        return redirect("admin_course_section_assign_ta", course_id=course_id)
+
+class AdminCourseSectionAssignStaffPost(View):
+    pass
 
 class AdminCourseOfficeHoursView(View):
     def get(self, request, course_id):
@@ -509,3 +563,5 @@ class CreateReservationView(View):
 class CancelReservationView(View):
     def get(self, request, reservation_id):
         return HttpResponse("Reservation cancelled")
+
+
