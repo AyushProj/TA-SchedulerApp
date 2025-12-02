@@ -10,7 +10,7 @@ from django.db.models import Q
 class UserRole(models.TextChoices):
     ADMIN = "Admin"
     INSTRUCTOR = "Instructor"
-    TA = "ta"
+    TA = "TA"
     STUDENT = "Student"
 
 class UserModel(models.Model):

@@ -47,7 +47,7 @@ class SchedulerHomeView(View):
             return redirect("admin_home")
 
         if user.role == UserRole.TA:
-            return redirect("/ta/")
+            return redirect("ta_home")
 
         if user.role == UserRole.INSTRUCTOR:
             return redirect("instructor_home")
@@ -97,7 +97,7 @@ class LoginView(View):
 
         # Redirect based on role
         if user.role == UserRole.TA:
-            return redirect("/ta/")
+            return redirect("ta_home")
 
         elif user.role == UserRole.ADMIN:
             return redirect("admin_home")
@@ -105,8 +105,7 @@ class LoginView(View):
         elif user.role == UserRole.INSTRUCTOR:
             return redirect("instructor_home")
 
-        elif user.role == UserRole.STUDENT:
-            return HttpResponse("Student home placeholder")
+        else: return redirect("student_home")
 
 
 

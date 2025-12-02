@@ -129,7 +129,7 @@ path(
     path("ta/create_report/", views.TARecordAttendanceView.as_view(), name="ta_record_attendance"),
 
     # STUDENT
-
+    path("student/", views.StudentHomeView.as_view(), name="student_home"),
     path("student/office_hour/", views.StudentOfficeHourView.as_view(), name="student_office_hour"),
     path("student/upcoming_reservation/", views.StudentUpcomingReservationView.as_view(), name="student_upcoming_reservation"),
 
