@@ -2,7 +2,7 @@ from datetime import datetime
 from django.core.exceptions import ObjectDoesNotExist
 
 from SchedulerApp.models import (
-    Reservation as ReservationModel,
+    ReservationModel as ReservationModel,
     ReservationStatus,
     OfficeHourModel,
     UserModel
@@ -16,7 +16,7 @@ class Reservation:
     # ------------------------------------------------------------
     def create_reservation(self, office_hour_id, student_id, start_time, status="Reserved"):
         """
-        Creates a Reservation row in the database.
+        Creates a ReservationModel row in the database.
         Returns: new reservation_id (int)
         """
 

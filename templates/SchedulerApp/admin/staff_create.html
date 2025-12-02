@@ -33,7 +33,17 @@
                 <!-- Email -->
                 <div class="mb-3">
                     <label class="form-label">Email</label>
-                    <input type="email" name="email" class="form-control" required>
+                    <input type="email"
+                           name="email"
+                           class="form-control {% if email_error %}is-invalid{% endif %}"
+                           value="{{ email }}"
+                           required>
+
+                    {% if email_error %}
+                        <div class="invalid-feedback d-block">
+                            {{ email_error }}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <!-- Role -->
