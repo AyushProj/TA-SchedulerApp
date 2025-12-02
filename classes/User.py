@@ -2,7 +2,7 @@
 from abc import ABC, abstractmethod
 from SchedulerApp.models import UserModel, UserRole
 from django.core.exceptions import ObjectDoesNotExist
-class User(ABC):
+class User:
 
     def __init__(self, email, password, first_name, last_name, role=None):
         # Attributes you can inspect after creating the object
@@ -55,7 +55,7 @@ class User(ABC):
             }
 
             if role is None or str(role).strip() == "":
-                role_value = UserRole.STUDENT
+                raise ValueError("Invalid role. Must be Admin, Instructor, TA, or Student.")
             else:
                 role_str = str(role).strip().lower()
                 if role_str not in role_map:
@@ -88,7 +88,7 @@ class User(ABC):
 
 
 
-
+    @staticmethod
     def login(email, password):
         try:
             user = UserModel.objects.get(email=email)
@@ -99,24 +99,24 @@ class User(ABC):
             return None
 
 
-    def get_first_name(email):
+    def get_first_name(self):
         try:
-            user = UserModel.objects.get(email=email)
-            return user.password == password
+            user = UserModel.objects.get(email=self.email)
+            return f"{user.first_name}"
         except ObjectDoesNotExist:
             return False
 
 
-    def get_last_name(email):
+    def get_last_name(self):
         try:
-            user = UserModel.objects.get(pk=user_id)
-            return f"{user.first_name} {user.last_name}"
+            user = UserModel.objects.get(email=self.email)
+            return f"{user.last_name}"
         except ObjectDoesNotExist:
             return ""
 
-    def get_role(self, user_id):
+    def get_role(self):
         try:
-            user = UserModel.objects.get(pk=user_id)
+            user = UserModel.objects.get(email=self.email)
             return user.role
         except ObjectDoesNotExist:
             return None

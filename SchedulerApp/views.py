@@ -4,6 +4,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 
 from classes.Admin import Administrator
 from classes.TA import TA
+from classes.Course import Course
+from classes.User import User
 
 from SchedulerApp.models import (
     UserModel,
@@ -29,7 +31,7 @@ def render_error(msg):
 
 
 def scheduler_home(request):
-    return HttpResponse("Scheduler home")
+    return render(request, "SchedulerApp/base.html")
 
 
 def admin_home(request):
@@ -45,9 +47,61 @@ class AdminStaffListView(View):
         return HttpResponse("Staff list")
 
 
+class loginView(View):
+    def get(self, request):
+        # Just show the login form
+        return render(request, "SchedulerApp/login.html")
+
+    def post(self, request):
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "")
+
+        # Simple required-field check
+        if not email or not password:
+            return render(
+                request,
+                "SchedulerApp/login.html",
+                {"error": "Email and password are required."},
+            )
+
+        # Use your User helper class to authenticate
+        user = User.login(email, password)
+
+        if user is None:
+            # Login failed
+            return render(
+                request,
+                "SchedulerApp/login.html",
+                {"error": "Invalid email or password."},
+            )
+
+        # Store info in session
+        request.session["user_id"] = user.id          # integer pk from UserModel
+        request.session["user_role"] = user.role      # "Admin", "Instructor", "TA", "Student"
+        request.session["user_email"] = user.email
+
+        # Redirect based on role
+        if user.role == UserRole.ADMIN:
+            return redirect("/admin")
+        elif user.role == UserRole.INSTRUCTOR:
+            return redirect("/instructor")
+        elif user.role == UserRole.TA:
+            return redirect("/ta")
+        else:  # Student
+            return redirect("/student")
+
+class LogoutView(View):
+    def get(self, request):
+        # Clear all session data
+        request.session.flush()
+        return redirect("/login")
+
+
+
+
 class AdminStaffCreateView(View):
     def get(self, request):
-        return HttpResponse("Create staff form")
+        return render(request, "SchedulerApp/admin/staff_create.html")
 
     def post(self, request):
         email = request.POST.get("email", "").strip()
@@ -116,7 +170,22 @@ class AdminStaffDeleteView(View):
 
 class AdminCourseListView(View):
     def get(self, request):
-        return HttpResponse("Course List")
+        all_courses = CourseModel.objects.all().order_by("name", "section")
+
+        course_rows = []
+        for c in all_courses:
+            cid = c.code
+            course_rows.append({
+                "id": cid,
+                "name": Course.get_course_name(cid),
+                "section": Course.Course.get_course_section(cid),
+                "instructor_first_name": User.User.get_first_name(Course.Course.get_course_instructor_id(cid)),
+                "instructor_last_name": User.User.get_last_name(Course.Course.get_course_instructor_id(cid)),
+            })
+
+        return render(request, "SchedulerApp/admin/courses.html", {"courses": course_rows})
+
+
 
 
 class AdminCourseCreateView(View):
