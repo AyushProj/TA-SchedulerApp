@@ -13,7 +13,7 @@ from SchedulerApp.models import (
     UserModel,
     UserRole,
     CourseModel,
-    Reservation,
+    ReservationModel,
     OfficeHourModel,
 )
 
@@ -548,9 +548,9 @@ class StudentUpcomingReservationView(View):
 
 class CreateReservationView(View):
     def get(self, request, office_hour_id):
-        return HttpResponse("Reservation created")
+        return HttpResponse("ReservationModel created")
 
 
 class CancelReservationView(View):
     def get(self, request, reservation_id):
-        return HttpResponse("Reservation cancelled")
+        return HttpResponse("ReservationModel cancelled")

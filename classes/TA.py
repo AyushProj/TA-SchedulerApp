@@ -1,6 +1,6 @@
 from classes.Staff import Staff
 from django.utils import timezone
-from SchedulerApp.models import OfficeHourModel, UserModel, Reservation, ReservationStatus, TardyReport
+from SchedulerApp.models import OfficeHourModel, UserModel, ReservationModel, ReservationStatus, TardyReport
 from django.core.exceptions import ObjectDoesNotExist
 
 
@@ -52,12 +52,12 @@ class TA(Staff):
         try:
             ta_record = UserModel.objects.filter(email=self.email).first()
             if ta_record:
-                Reservation.objects.filter(
+                ReservationModel.objects.filter(
                     office_hour__staff_id=ta_record.id,
                     start_time__gte=now,
                 )
             else:
-                Reservation.objects.filter(start_time__gte=now)
+                ReservationModel.objects.filter(start_time__gte=now)
         except Exception:
             pass
 
@@ -79,7 +79,7 @@ class TA(Staff):
             absent = True
 
         try:
-            r = Reservation.objects.filter(pk=reservation_id).first()
+            r = ReservationModel.objects.filter(pk=reservation_id).first()
             if r:
                 r.status = new_status
                 r.save()

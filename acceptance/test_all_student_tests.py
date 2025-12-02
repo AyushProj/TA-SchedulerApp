@@ -1,5 +1,5 @@
 from django.test import TestCase
-from SchedulerApp.models import UserModel, CourseModel, OfficeHourModel, Reservation, UserRole, ReservationStatus
+from SchedulerApp.models import UserModel, CourseModel, OfficeHourModel, ReservationModel, UserRole, ReservationStatus
 from django.utils import timezone
 from datetime import timedelta
 # from SchedulerApp.models import Course   # ← when you create it
@@ -68,10 +68,10 @@ class StudentActions(TestCase):
         response = self.client.post(url, follow=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Reservation confirmed")
+        self.assertContains(response, "ReservationModel confirmed")
 
         self.assertTrue(
-            Reservation.objects.filter(student=self.student, office_hour=self.office_hour).exists()
+            ReservationModel.objects.filter(student=self.student, office_hour=self.office_hour).exists()
         )
         # Check that OfficeHours is now reserved
         self.office_hour.refresh_from_db()
@@ -80,7 +80,7 @@ class StudentActions(TestCase):
 
 
     def test_cancel_reservation(self):
-        reservation = Reservation.objects.create(
+        reservation = ReservationModel.objects.create(
             student=self.student,
             office_hour=self.office_hour,
             start_time=timezone.now(),
@@ -92,7 +92,7 @@ class StudentActions(TestCase):
         response = self.client.post(url, follow=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Reservation cancelled")
+        self.assertContains(response, "ReservationModel cancelled")
 
         # Time slot freed up
         self.office_hour.refresh_from_db()
@@ -101,7 +101,7 @@ class StudentActions(TestCase):
 
     def test_create_reservation_duplicate_course(self):
         # First reservation
-        Reservation.objects.create(
+        ReservationModel.objects.create(
             student=self.student,
             office_hour=self.office_hour,
             start_time=timezone.now(),
@@ -128,7 +128,7 @@ class StudentActions(TestCase):
         self.assertContains(response, "You already reserved a time slot for this course.")
 
         self.assertFalse(
-            Reservation.objects.filter(student=self.student, OfficeHours=other_slot).exists()
+            ReservationModel.objects.filter(student=self.student, OfficeHours=other_slot).exists()
         )
 
     def test_cancel_reservation_too_soon(self):
@@ -144,7 +144,7 @@ class StudentActions(TestCase):
             status="RESERVED"
         )
 
-        reservation = Reservation.objects.create(
+        reservation = ReservationModel.objects.create(
             student=self.student,
             office_hour=office_hour_soon,
             start_time=soon_start,
@@ -158,4 +158,4 @@ class StudentActions(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Cannot cancel within 24 hours of meeting")
 
-        self.assertTrue(Reservation.objects.filter(id=reservation.id).exists())
+        self.assertTrue(ReservationModel.objects.filter(id=reservation.id).exists())
