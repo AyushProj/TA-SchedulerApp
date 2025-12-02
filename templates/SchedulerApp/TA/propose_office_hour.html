@@ -3,6 +3,85 @@
 {% block title %}Propose Office Hour{% endblock %}
 
 {% block content %}
+
+<style>
+    body {
+        background: linear-gradient(135deg, #1a1528 0%, #0d0b14 100%);
+        color: #e6d7ff;
+    }
+
+    h2 {
+        color: #c8a8ff;
+        text-shadow: 0 0 8px rgba(200, 168, 255, 0.6);
+    }
+
+    .card {
+        background: #16121f;
+        border: 1px solid rgba(150, 120, 255, 0.3);
+        box-shadow: 0 0 25px rgba(120, 60, 255, 0.3);
+        border-radius: 14px;
+    }
+
+    .card-body {
+        padding: 28px;
+    }
+
+    label {
+        color: #d9c6ff;
+        font-weight: 600;
+    }
+
+    .form-select,
+    .form-control {
+        background: #201a2e;
+        border: 1px solid rgba(180, 90, 255, 0.4);
+        color: #f1e9ff;
+    }
+
+    .form-select:focus,
+    .form-control:focus {
+        border-color: #a678ff;
+        box-shadow: 0 0 12px rgba(150, 70, 255, 0.7);
+        background: #261f3a;
+        color: #fff;
+    }
+
+    .btn-primary {
+        background: linear-gradient(90deg, #8b5dff, #5c2bff);
+        border: none;
+        box-shadow: 0 0 15px rgba(130, 80, 255, 0.8);
+        font-weight: 600;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 25px rgba(150, 90, 255, 1);
+    }
+
+    .btn-secondary {
+        background: #444158;
+        border: none;
+        color: #d9c6ff;
+        font-weight: 600;
+        box-shadow: 0 0 10px rgba(90, 90, 120, 0.5);
+    }
+
+    .btn-secondary:hover {
+        background: #5a5780;
+        box-shadow: 0 0 20px rgba(100, 100, 140, 0.9);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .alert-success {
+        background: rgba(60, 255, 150, 0.15);
+        border-left: 4px solid #45ffb2;
+        color: #adffdf;
+        font-size: 1rem;
+        text-shadow: 0 0 6px rgba(50, 255, 150, 0.5);
+    }
+</style>
+
 <div class="container mt-4">
 
     <h2 class="mb-4">Propose Office Hour</h2>
@@ -34,7 +113,6 @@
                     {% endif %}
                 </div>
 
-
                 <!-- ===================== DAY OF WEEK ===================== -->
                 <div class="mb-3">
                     <label class="form-label">Day of Week</label>
@@ -51,7 +129,6 @@
                     {% endif %}
                 </div>
 
-
                 <!-- ===================== START TIME ===================== -->
                 <div class="mb-3">
                     <label class="form-label">Start Time</label>
@@ -64,7 +141,6 @@
                     {% endif %}
                 </div>
 
-
                 <!-- ===================== END TIME ===================== -->
                 <div class="mb-3">
                     <label class="form-label">End Time</label>
@@ -76,7 +152,6 @@
                         <div class="invalid-feedback d-block">{{ errors.end_time }}</div>
                     {% endif %}
                 </div>
-
 
                 <!-- ===================== SOFTWARE ===================== -->
                 <div class="mb-3">
@@ -91,11 +166,10 @@
                     {% endif %}
                 </div>
 
-
                 <!-- ===================== BUTTONS ===================== -->
                 <div class="mt-4 d-flex gap-2">
                     <button type="submit" class="btn btn-primary">Submit Proposal</button>
-                    <a href="/ta/office_hours" class="btn btn-secondary">Cancel</a>
+                    <a href="{% url 'ta_home' %}" class="btn btn-secondary">Cancel</a>
                 </div>
 
             </form>

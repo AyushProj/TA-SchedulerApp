@@ -1,0 +1,118 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background: #08070f !important;
+    }
+
+    .dashboard-header {
+        background: linear-gradient(135deg, #5a0bdc, #7b2ff7);
+        padding: 40px;
+        border-radius: 20px;
+        color: #f8e9ff;
+        text-align: center;
+        margin-bottom: 50px;
+        box-shadow: 0 0 40px rgba(150, 70, 255, 0.7);
+        text-shadow: 0 0 20px rgba(255, 255, 255, 0.7);
+        font-size: 36px;
+        font-weight: 700;
+    }
+
+    .action-card {
+        background: #0e0d17;
+        border-radius: 20px;
+        padding: 30px;
+        text-align: center;
+        border: 1px solid rgba(150, 70, 255, 0.45);
+        box-shadow: 0 0 25px rgba(150, 70, 255, 0.4);
+        transition: 0.3s ease-in-out;
+    }
+
+    .action-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 0 35px rgba(180, 90, 255, 0.8);
+    }
+
+    .action-card h3 {
+        color: #e9d4ff;
+        font-size: 28px;
+        font-weight: 700;
+        text-shadow: 0 0 10px rgba(180, 90, 255, 1);
+        margin-bottom: 15px;
+    }
+
+    .action-card p {
+        color: #d2b6ff;
+        font-size: 16px;
+    }
+
+    .action-btn {
+        margin-top: 25px;
+        padding: 15px;
+        font-size: 20px;
+        font-weight: 600;
+        border-radius: 12px;
+        width: 100%;
+        color: white;
+        border: none;
+        transition: 0.25s;
+    }
+
+    .btn-staff { background: #8b2dff; }
+    .btn-staff:hover { background: #a05cff; box-shadow: 0 0 18px #a05cff; }
+
+    .btn-course { background: #2196f3; }
+    .btn-course:hover { background: #4aaefc; box-shadow: 0 0 18px #4aaefc; }
+
+    .btn-oh { background: #ff2f82; }
+    .btn-oh:hover { background: #ff5aa0; box-shadow: 0 0 18px #ff5aa0; }
+
+</style>
+
+
+<div class="dashboard-header" style="text-align: left;">
+    Welcome, {{ user.first_name }} — Admin Dashboard
+</div>
+
+
+
+<div class="row justify-content-center g-5">
+
+    <!-- Manage Staff -->
+    <div class="col-md-4">
+        <div class="action-card">
+            <h3>Manage Staff</h3>
+            <a href="/admin/staff/">
+                <button class="action-btn btn-staff">Open</button>
+            </a>
+        </div>
+    </div>
+
+    <!-- Manage Courses -->
+    <div class="col-md-4">
+        <div class="action-card">
+            <h3>Manage Courses</h3>
+            <a href="/admin/courses/">
+                <button class="action-btn btn-course">Manage</button>
+            </a>
+        </div>
+    </div>
+
+    <!-- Office Hours -->
+    <div class="col-md-4">
+        <div class="action-card">
+            <h3>Office Hours</h3>
+            <a href="/admin/office_hours/">
+                <button class="action-btn btn-oh">View</button>
+            </a>
+        </div>
+    </div>
+
+</div>
+
+
+{% endblock %}
