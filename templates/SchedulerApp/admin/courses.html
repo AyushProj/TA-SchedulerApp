@@ -23,6 +23,7 @@
                         <th>Instructor</th>
                         <th></th>
                         <th></th>
+                        <th></th>
                     </tr>
                 </thead>
 
@@ -33,6 +34,10 @@
                         <td>{{ c.id }}</td>
                         <td>{{ c.section }}</td>
                         <td>{{ c.instructor_first_name }} {{ c.instructor_last_name }}</td>
+                        <td>
+                                <a href="{% url 'edit_course' c.id %}" class="btn btn-primary btn-sm">Edit Course
+                            </a>
+                        </td>
                         <td>
                             <form method="POST" action="{% url 'admin_course_section_assign_ta' c.id %}">
                                 {% csrf_token %}

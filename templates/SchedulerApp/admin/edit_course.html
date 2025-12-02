@@ -1,0 +1,68 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Edit Course - TA Scheduler{% endblock %}
+
+{% block content %}
+<div class="container mt-3">
+    <h2 class="mb-3">Edit Course</h2>
+
+    {% if error %}
+        <div class="alert alert-danger">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    <div class="card shadow">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+
+                <!-- Course code (read-only) -->
+                <div class="mb-3">
+                    <label class="form-label">Course Code</label>
+                    <input type="text"
+                           class="form-control"
+                           name="code"
+                           value="{{ code }}"
+                           readonly>
+                </div>
+
+                <!-- Course name -->
+                <div class="mb-3">
+                    <label class="form-label">Course Name</label>
+                    <input type="text"
+                           class="form-control"
+                           name="name"
+                           value="{{ name }}">
+                </div>
+
+                <!-- Section -->
+                <div class="mb-3">
+                    <label class="form-label">Section</label>
+                    <input type="text"
+                           class="form-control"
+                           name="section"
+                           value="{{ section }}">
+                </div>
+
+                <!-- Instructor email -->
+                <div class="mb-3">
+                    <label class="form-label">Instructor Email</label>
+                    <input type="email"
+                           class="form-control"
+                           name="instructor_email"
+                           value="{{ instructor_email }}">
+                </div>
+                
+
+                <button type="submit" class="btn btn-primary">
+                    Save Changes
+                </button>
+                <a href="/admin/courses/" class="btn btn-secondary ms-2">
+                    Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

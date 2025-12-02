@@ -15,7 +15,7 @@ urlpatterns = [
     # Staff
     path("admin/staff/", views.AdminStaffListView.as_view(), name="admin_staff_list"),
     path("admin/staff/create/", views.AdminStaffCreateView.as_view(), name="admin_staff_create"),
-    path("admin/staff/<int:staff_id>/edit/", views.AdminStaffEditView.as_view(), name="admin_staff_edit"),
+    path("admin/staff/<int:staff_id>/edit/",views.AdminStaffEditView.as_view(),name="admin_staff_edit",),
 
     path("admin/staff/<int:staff_id>/delete/", views.AdminStaffDeleteView.as_view(), name="admin_staff_delete"),
 
@@ -24,6 +24,9 @@ urlpatterns = [
     path("admin/courses/", views.AdminCourseListView.as_view(), name="admin_course_list"),
     path("admin/courses/create/", views.AdminCourseCreateView.as_view(), name="admin_course_create"),
     path("admin/courses/<int:course_id>/delete/", views.AdminCourseDeleteView.as_view(), name="admin_course_delete"),
+
+    path("admin/courses/<int:course_id>/edit/", views.AdminCourseEditView.as_view(), name="edit_course"),
+
 
     # Sections & office hours placeholders (needed for URL existence)
     path(

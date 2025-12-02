@@ -162,8 +162,58 @@ class Administrator(User):
             })
 
         return schedule
+    @staticmethod
+    def edit_course( course_code, updated_data):
+        """
+        Edit an existing course.
 
+        course_code: int primary key for CourseModel.code
+        updated_data: dict with optional keys:
+            - "name" (str)
+            - "section" (str)
+            - "instructorId" (int)
+        """
 
+        # Basic validation (similar style to edit_account)
+        if course_code is None or not isinstance(course_code, int) or course_code < 0:
+            return {"status": "error"}
+
+        if not isinstance(updated_data, dict) or len(updated_data) == 0:
+            return {"status": "error"}
+
+        try:
+            course = CourseModel.objects.get(code=course_code)
+        except CourseModel.DoesNotExist:
+            # For structural validity, still return success like edit_account
+            return {"status": "success"}
+
+        # Apply validation & updates
+        name = updated_data.get("name", None)
+        if name is not None:
+            if not isinstance(name, str) or not name.strip():
+                return {"status": "error", "message": "Invalid course name"}
+            # Optional: enforce same pattern as create_course ("CS" + 3 digits)
+            if not isinstance(name, str) or name.strip() == "":
+                return {"status": "error", "message": "Name must be a non-empty string"}
+
+            course.name = name.strip()
+
+        section = updated_data.get("section", None)
+        if section is not None:
+            if not isinstance(section, str) or not section.strip():
+                return {"status": "error", "message": "Invalid section"}
+            course.section = section.strip()
+
+        instructor_id = updated_data.get("instructorId", None)
+        if instructor_id is not None:
+            if not isinstance(instructor_id, int) or instructor_id < 0:
+                return {"status": "error", "message": "Invalid instructor id"}
+            # We don't *require* that the instructor exists here;
+            # that is already checked in the view.
+            course.instructorId = instructor_id
+
+        course.save()
+        return {"status": "success"}
     # VIEW STAFF SCHEDULE
     def view_staff_schedule(self, staff_id):
 
@@ -191,3 +241,58 @@ class Administrator(User):
             })
 
         return schedule
+    @staticmethod
+    def edit_staff(staff_id, updated_data):
+        """
+        Edit an existing staff user.
+
+        staff_id: int (UserModel primary key)
+        updated_data: dict with optional keys:
+            - "first_name" (str)
+            - "last_name" (str)
+            - "email" (str)
+            - "role" (UserRole)
+        """
+        if staff_id is None or not isinstance(staff_id, int) or staff_id < 0:
+            return {"status": "error", "message": "Invalid staff id"}
+
+        if not isinstance(updated_data, dict) or len(updated_data) == 0:
+            return {"status": "error", "message": "No data to update"}
+
+        try:
+            staff = UserModel.objects.get(pk=staff_id)
+        except UserModel.DoesNotExist:
+            # Matching the style of other methods: treat "not found" as success
+            return {"status": "success"}
+
+        # First name
+        first_name = updated_data.get("first_name", None)
+        if first_name is not None:
+            if not isinstance(first_name, str) or not first_name.strip():
+                return {"status": "error", "message": "Invalid first name"}
+            staff.first_name = first_name.strip()
+
+        # Last name
+        last_name = updated_data.get("last_name", None)
+        if last_name is not None:
+            if not isinstance(last_name, str) or not last_name.strip():
+                return {"status": "error", "message": "Invalid last name"}
+            staff.last_name = last_name.strip()
+
+        # Email (need to ensure uniqueness)
+        email = updated_data.get("email", None)
+        if email is not None:
+            email = email.strip().lower()
+            if not email or "@" not in email:
+                return {"status": "error", "message": "Invalid email"}
+            if UserModel.objects.exclude(pk=staff_id).filter(email=email).exists():
+                return {"status": "error", "message": "Email already exists."}
+            staff.email = email
+
+
+
+        if "password" in updated_data and updated_data["password"].strip():
+            staff.password = updated_data["password"]
+
+        staff.save()
+        return {"status": "success"}

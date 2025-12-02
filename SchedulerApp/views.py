@@ -4,6 +4,8 @@ from django.views import View
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
+
+from classes import Admin
 from classes.Admin import Administrator
 from classes.TA import TA
 from classes.Course import Course
@@ -206,30 +208,177 @@ class AdminStaffCreateView(View):
         # Success → redirect back to list
         return redirect("/admin/staff/")
 
+class AdminCourseEditView(View):
+    def get(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
 
+        course = get_object_or_404(CourseModel, pk=course_id)
+
+        # Resolve instructor email if possible
+        instructor_email = ""
+        instructor = User.get_by_id(course.instructorId)
+        if instructor is not None:
+            instructor_email = instructor.email
+
+        context = {
+            "user": user,
+            "code": course.code,
+            "name": course.name,
+            "section": course.section,
+            "instructor_email": instructor_email,
+        }
+        return render(request, "SchedulerApp/admin/edit_course.html", context)
+
+    def post(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        # Grab posted values
+        name = request.POST.get("name", "").strip()
+        section = request.POST.get("section", "").strip()
+        instructor_email = request.POST.get("instructor_email", "").strip().lower()
+
+        # we keep the original code (primary key)
+        code = course_id
+
+        # Basic required-field check (like create_course)
+        if not name or not section or not instructor_email:
+            return render(
+                request,
+                "SchedulerApp/admin/edit_course.html",
+                {
+                    "user": user,
+                    "code": code,
+                    "name": name,
+                    "section": section,
+                    "instructor_email": instructor_email,
+                    "error": "This field is required",
+                },
+            )
+
+        # Validate instructor exists and is an INSTRUCTOR
+        instructor = UserModel.objects.filter(
+            email=instructor_email,
+            role=UserRole.INSTRUCTOR,
+        ).first()
+
+        if not instructor:
+            return render(
+                request,
+                "SchedulerApp/admin/edit_course.html",
+                {
+                    "user": user,
+                    "code": code,
+                    "name": name,
+                    "section": section,
+                    "instructor_email": instructor_email,
+                    "error": "Instructor with this email was not found or is not an instructor.",
+                },
+            )
+
+        # Use domain Admin object to perform the edit
+        admin = get_admin()
+        result = admin.edit_course(
+            course_code=code,
+            updated_data={
+                "name": name,
+                "section": section,
+                "instructorId": instructor.id,
+            },
+        )
+
+        if result.get("status") != "success":
+            return render(
+                request,
+                "SchedulerApp/admin/edit_course.html",
+                {
+                    "user": user,
+                    "code": code,
+                    "name": name,
+                    "section": section,
+                    "instructor_email": instructor_email,
+                    "error": result.get("message", "Unable to update course."),
+                },
+            )
+
+        # On success, go back to course list
+        return redirect("/admin/courses/")
 class AdminStaffEditView(View):
     def get(self, request, staff_id):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-
         staff = get_object_or_404(UserModel, pk=staff_id)
-        return HttpResponse(f"Edit staff form for {staff.email}")
+
+        context = {
+            "user": user,
+            "staff_id": staff.id,
+            "first_name": staff.first_name,
+            "last_name": staff.last_name,
+            "email": staff.email,
+            "role": staff.role,   # shown read-only in the form
+        }
+        return render(request, "SchedulerApp/admin/staff_edit.html", context)
 
     def post(self, request, staff_id):
-        first = request.POST.get("first_name", "").strip()
-        last = request.POST.get("last_name", "").strip()
-        email = request.POST.get("email", "").strip()
-
-        if not first or not last or not email:
-            return render_error("This field is required")
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
 
         staff = get_object_or_404(UserModel, pk=staff_id)
-        staff.first_name = first
-        staff.last_name = last
-        staff.email = email
-        staff.save()
+
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "").strip()
+
+        # Validate required fields
+        if not first_name or not last_name or not email:
+            return render(
+                request,
+                "SchedulerApp/admin/staff_edit.html",
+                {
+                    "user": user,
+                    "staff_id": staff.id,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "email": email,
+                    "role": staff.role,
+                    "error": "First name, last name, and email are required.",
+                },
+            )
+
+        updated_fields = {
+            "first_name": first_name,
+            "last_name": last_name,
+            "email": email,
+        }
+
+        # Only update password if user typed something
+        if password:
+            updated_fields["password"] = password
+
+        admin = get_admin()
+        result = admin.edit_staff(staff_id=staff.id, updated_data=updated_fields)
+
+        if result.get("status") != "success":
+            return render(
+                request,
+                "SchedulerApp/admin/staff_edit.html",
+                {
+                    "user": user,
+                    "staff_id": staff.id,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "email": email,
+                    "role": staff.role,
+                    "error": result.get("message", "Unable to update staff."),
+                },
+            )
 
         return redirect("/admin/staff/")
 
