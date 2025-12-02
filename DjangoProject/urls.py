@@ -114,7 +114,7 @@ path(
     path("student/office_hour/", views.StudentOfficeHourView.as_view(), name="student_office_hour"),
     path("student/upcoming_reservation/", views.StudentUpcomingReservationView.as_view(), name="student_upcoming_reservation"),
 
-    # Reservation create + cancel
+    # ReservationModel create + cancel
     path(
         "reservation/create/<int:office_hour_id>/",
         views.CreateReservationView.as_view(),
