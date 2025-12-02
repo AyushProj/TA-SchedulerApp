@@ -732,21 +732,19 @@ class TAProposeOfficeHoursView(View):
         )
 
     def post(self, request):
-        email = request.POST.get("email", "")
-        start = request.POST.get("start", "")
-        end = request.POST.get("end", "")
         user = User.get_by_id(request.session.get("user_id"))
 
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can propose office hours.")
 
-        # Get form fields
+        # form fields
         course_id = request.POST.get("course_id", "")
         day = request.POST.get("day_of_week", "")
         start_time = request.POST.get("start_time", "")
         end_time = request.POST.get("end_time", "")
         software = request.POST.get("software", "")
 
+        # TA course list (dropdown)
         assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
         courses = [
             {
@@ -756,25 +754,20 @@ class TAProposeOfficeHoursView(View):
             for a in assignments
         ]
 
+        # ---------------- VALIDATION ----------------
         errors = {}
 
-        # Field validations
         if not course_id:
             errors["course_id"] = "Please select a course."
-
         if not day:
             errors["day_of_week"] = "Please select a day."
-
         if not start_time:
             errors["start_time"] = "Please enter start time."
-
         if not end_time:
             errors["end_time"] = "Please enter end time."
-
         if not software:
             errors["software"] = "Please choose a software."
 
-        # Try parsing times only if provided
         import datetime
         if start_time and end_time:
             try:
@@ -786,7 +779,6 @@ class TAProposeOfficeHoursView(View):
                 errors["start_time"] = "Invalid time format."
                 errors["end_time"] = "Invalid time format."
 
-        # If any errors then stay on page
         if errors:
             return render(
                 request,
@@ -795,11 +787,11 @@ class TAProposeOfficeHoursView(View):
                     "user": user,
                     "courses": courses,
                     "errors": errors,
-                    "old": request.POST,  # keep filled values
-                }
+                    "old": request.POST,
+                },
             )
 
-        # Validate course exists
+        # validate course
         try:
             course = CourseModel.objects.get(code=course_id)
         except CourseModel.DoesNotExist:
@@ -812,20 +804,31 @@ class TAProposeOfficeHoursView(View):
                     "courses": courses,
                     "errors": errors,
                     "old": request.POST,
-                }
+                },
             )
 
+        # ---------------- SAVE TO DATABASE ----------------
+        OfficeHourModel.objects.create(
+            staff_id=user,
+            course_id=course,
+            day_of_week=day,
+            start_time=start,
+            end_time=end,
+            location=software,
+            status="PENDING",
+        )
 
-        # SUCCESS
+        # ---------------- SUCCESS ----------------
         return render(
             request,
             "SchedulerApp/ta/propose_office_hour.html",
             {
                 "user": user,
                 "courses": courses,
-                "success": "Office Hour submitted successfully!"
+                "success": "Office Hour submitted successfully!",
             },
         )
+
 
 class TAUpcomingReservationsView(View):
     def get(self, request):
