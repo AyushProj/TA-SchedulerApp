@@ -3,14 +3,13 @@ from SchedulerApp import views
 
 from django.shortcuts import redirect
 
-def root_redirect(request):
-    return redirect("login")
+
 
 
 urlpatterns = [
     # Main / Root
     # ALWAYS go to login when opening the site
-    path("", root_redirect, name="root_redirect"),
+    path("", views.SchedulerHomeView.as_view(), name="root_redirect"),
 
 
 

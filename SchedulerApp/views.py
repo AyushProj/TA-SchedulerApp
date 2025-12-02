@@ -8,6 +8,7 @@ from classes.Admin import Administrator
 from classes.TA import TA
 from classes.Course import Course
 from classes.User import User
+from classes.Office_hours import Office_hours
 
 from SchedulerApp.models import (
     UserModel,
@@ -36,15 +37,23 @@ def render_error(msg):
 
 class SchedulerHomeView(View):
     def get(self, request):
-        # ALWAYS go to login if no active session
-        if not request.session.get("user_id"):
+        # If no active session then go to login
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user:
             return redirect("login")
 
-        user = User.get_by_id(request.session.get("user_id"))
-        return render(request, "SchedulerApp/base.html", {"user": user})
+        # Redirect based on role (same logic as LoginView.post)
+        if user.role == UserRole.ADMIN:
+            return redirect("admin_home")
 
+        if user.role == UserRole.TA:
+            return redirect("/ta/")
 
+        if user.role == UserRole.INSTRUCTOR:
+            return redirect("instructor_home")
 
+        # default: treat as student
+        return redirect("student_home")
 
 # =============================================================================
 # ADMIN — STAFF MANAGEMENT
@@ -401,7 +410,7 @@ class AdminStaffEditView(View):
                     "last_name": last_name,
                     "email": email,
                     "role": staff.role,
-                    "error": result.get("message", "Unable to update staff."),
+                    "error": "This field is required.",
                 },
             )
 
@@ -574,27 +583,45 @@ class AdminCourseDeleteView(View):
 
 # Placeholder required by acceptance tests
 class AdminCourseSectionAssignTaView(View):
+    def _build_ta_lists(self, course):
+        # TAs already assigned to this course
+        assigned_qs = (
+            StaffAssignmentModel.objects
+            .filter(course=course)
+            .select_related("staff")
+            .order_by("staff__last_name", "staff__first_name")
+        )
+        assigned_tas = [a.staff for a in assigned_qs]
+
+        assigned_ids = [ta.id for ta in assigned_tas]
+
+        # TAs not yet assigned to this course
+        unassigned_tas = (
+            UserModel.objects
+            .filter(role=UserRole.TA)
+            .exclude(id__in=assigned_ids)
+            .order_by("last_name", "first_name")
+        )
+
+        return assigned_tas, unassigned_tas
+
     def get(self, request, course_id):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-        # pk == primary key (your code field)
         course = get_object_or_404(CourseModel, pk=course_id)
 
-        tas = (
-            UserModel.objects
-            .filter(role=UserRole.TA)
-            .order_by("last_name", "first_name")
-        )
+        assigned_tas, unassigned_tas = self._build_ta_lists(course)
 
         return render(
             request,
             "SchedulerApp/admin/course_section_assign_ta.html",
             {
                 "course": course,
-                "course_id": course_id,  # 👈 add this
-                "tas": tas,
+                "course_id": course_id,
+                "assigned_tas": assigned_tas,
+                "unassigned_tas": unassigned_tas,
                 "user": user,
             },
         )
@@ -607,32 +634,30 @@ class AdminCourseSectionAssignTaView(View):
         course = get_object_or_404(CourseModel, pk=course_id)
 
         ta_email = request.POST.get("ta_email", "").strip().lower()
-        ta = UserModel.objects.filter(email=ta_email, role=UserRole.TA).first()
+        action = request.POST.get("action", "assign")
 
+        ta = UserModel.objects.filter(email=ta_email, role=UserRole.TA).first()
         if not ta:
-            tas = (
-                UserModel.objects
-                .filter(role=UserRole.TA)
-                .order_by("last_name", "first_name")
-            )
+            assigned_tas, unassigned_tas = self._build_ta_lists(course)
             return render(
                 request,
                 "SchedulerApp/admin/course_section_assign_ta.html",
                 {
                     "course": course,
-                    "course_id": course_id,  # 👈 again here
-                    "tas": tas,
+                    "course_id": course_id,
+                    "assigned_tas": assigned_tas,
+                    "unassigned_tas": unassigned_tas,
                     "user": user,
                     "error": "ta with this email was not found or is not a ta.",
                 },
             )
 
-        StaffAssignmentModel.objects.get_or_create(
-            course=course,
-            staff=ta,
-        )
+        if action == "assign":
+            StaffAssignmentModel.objects.get_or_create(course=course, staff=ta)
+        elif action == "unassign":
+            StaffAssignmentModel.objects.filter(course=course, staff=ta).delete()
 
-        # Use the URL name + course_id instead of rebuilding the path
+        # Reload page so lists refresh
         return redirect("admin_course_section_assign_ta", course_id=course_id)
 
 class AdminCourseSectionAssignStaffPost(View):
@@ -706,13 +731,13 @@ DAY_CHOICES = {
 }
 
 class TAProposeOfficeHoursView(View):
+
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
 
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can propose office hours.")
 
-        # 1. fetch ta's courses through StaffAssignmentModel
         assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
 
         # Build dropdown list: list of dict {id, name}
@@ -736,14 +761,14 @@ class TAProposeOfficeHoursView(View):
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can propose office hours.")
 
-        # form fields
-        course_id = request.POST.get("course_id", "")
-        day = request.POST.get("day_of_week", "")
-        start_time = request.POST.get("start_time", "")
-        end_time = request.POST.get("end_time", "")
-        software = request.POST.get("software", "")
 
-        # ta course list (dropdown)
+        course_id = request.POST.get("course_id", "").strip()
+        day = request.POST.get("day_of_week", "").strip()
+        start_time = request.POST.get("start_time", "").strip()
+        end_time = request.POST.get("end_time", "").strip()
+        software = request.POST.get("software", "").strip()
+
+        # Re-build courses list for re-render
         assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
         courses = [
             {
@@ -768,13 +793,13 @@ class TAProposeOfficeHoursView(View):
             errors["software"] = "Please choose a software."
 
         import datetime
-        if start_time and end_time:
+        if start_time and end_time and "start_time" not in errors and "end_time" not in errors:
             try:
                 start = datetime.datetime.strptime(start_time, "%H:%M").time()
                 end = datetime.datetime.strptime(end_time, "%H:%M").time()
                 if end <= start:
                     errors["end_time"] = "End time must be later than start time."
-            except:
+            except ValueError:
                 errors["start_time"] = "Invalid time format."
                 errors["end_time"] = "Invalid time format."
 
@@ -790,7 +815,6 @@ class TAProposeOfficeHoursView(View):
                 },
             )
 
-        # validate course
         try:
             course = CourseModel.objects.get(code=course_id)
         except CourseModel.DoesNotExist:
@@ -817,14 +841,23 @@ class TAProposeOfficeHoursView(View):
             status="PENDING",
         )
 
-        # ---------------- SUCCESS ----------------
+        office_hour_id = Office_hours.propose(
+            staff_id=user.id,
+            course_id=course.code,
+            start_time=start,
+            end_time=end,
+            location=software,
+            status="PENDING",
+        )
+
+        # SUCCESS — show success banner
         return render(
             request,
             "SchedulerApp/ta/propose_office_hour.html",
             {
                 "user": user,
                 "courses": courses,
-                "success": "Office Hour submitted successfully!",
+                "success": f"Office Hour submitted successfully! (ID: {office_hour_id})",
             },
         )
 
