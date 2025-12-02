@@ -50,6 +50,7 @@ class OfficeHourModel(models.Model):
     staff_id = models.ForeignKey(
         UserModel,
         on_delete=models.CASCADE,
+        limit_choices_to={UserRole.TA, UserRole.INSTRUCTOR},
         validators=[MinValueValidator(0), MaxValueValidator(99999)]  #Ensures five digit IDs
     )
 
@@ -79,7 +80,7 @@ class OfficeHourModel(models.Model):
     })
 
 #model for tardy report
-class TardyReport(models.Model):
+class TardyReportModel(models.Model):
     reporter = models.ForeignKey(
         UserModel,
         on_delete=models.CASCADE,
