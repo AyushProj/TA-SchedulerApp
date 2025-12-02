@@ -847,21 +847,13 @@ class TAProposeOfficeHoursView(View):
             )
 
         # ---------------- SAVE TO DATABASE ----------------
-        OfficeHourModel.objects.create(
-            staff_id=user.id,
-            course_id=course.code,
-            day_of_week=day,
-            start_time=start,
-            end_time=end,
-            location=software,
-            status="PENDING",
-        )
 
         office_hour_id = Office_hours.propose(
             staff_id=user.id,
             course_id=course.code,
             start_time=start,
             end_time=end,
+            day_of_week=DAY_CHOICES[day],
             location=software,
             status="PENDING",
         )
