@@ -3,7 +3,7 @@ from symtable import Class
 from django.views import View
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
-
+from django.utils import timezone
 from classes.Admin import Administrator
 from classes.TA import TA
 from classes.Course import Course
@@ -13,9 +13,9 @@ from SchedulerApp.models import (
     UserModel,
     UserRole,
     CourseModel,
-    Reservation,
+    ReservationModel,
     OfficeHourModel,
-    StaffAssignmentModel
+    StaffAssignmentModel,
 )
 
 
@@ -296,7 +296,11 @@ class AdminCourseCreateView(View):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
-        return HttpResponse("Create course form")
+        return render(
+            request,
+            "SchedulerApp/admin/create_course.html",
+            context={"user": user}
+        )
 
     def post(self, request):
         code_raw = request.POST.get("code", "").strip()
@@ -344,17 +348,70 @@ class AdminCourseDeleteView(View):
 
 
 # Placeholder required by acceptance tests
-class AdminCourseSectionAssignStaffView(View):
-    def get(self, request, course_id, section_id):
+class AdminCourseSectionAssignTaView(View):
+    def get(self, request, course_id):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-        return HttpResponse("Assign staff placeholder")
+        # pk == primary key (your code field)
+        course = get_object_or_404(CourseModel, pk=course_id)
 
-    def post(self, request, course_id, section_id):
-        return HttpResponse("Assign staff placeholder")
+        tas = (
+            UserModel.objects
+            .filter(role=UserRole.TA)
+            .order_by("last_name", "first_name")
+        )
 
+        return render(
+            request,
+            "SchedulerApp/admin/course_section_assign_ta.html",
+            {
+                "course": course,
+                "course_id": course_id,  # 👈 add this
+                "tas": tas,
+                "user": user,
+            },
+        )
+
+    def post(self, request, course_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        course = get_object_or_404(CourseModel, pk=course_id)
+
+        ta_email = request.POST.get("ta_email", "").strip().lower()
+        ta = UserModel.objects.filter(email=ta_email, role=UserRole.TA).first()
+
+        if not ta:
+            tas = (
+                UserModel.objects
+                .filter(role=UserRole.TA)
+                .order_by("last_name", "first_name")
+            )
+            return render(
+                request,
+                "SchedulerApp/admin/course_section_assign_ta.html",
+                {
+                    "course": course,
+                    "course_id": course_id,  # 👈 again here
+                    "tas": tas,
+                    "user": user,
+                    "error": "TA with this email was not found or is not a TA.",
+                },
+            )
+
+        StaffAssignmentModel.objects.get_or_create(
+            course=course,
+            staff=ta,
+        )
+
+        # Use the URL name + course_id instead of rebuilding the path
+        return redirect("admin_course_section_assign_ta", course_id=course_id)
+
+class AdminCourseSectionAssignStaffPost(View):
+    pass
 
 class AdminCourseOfficeHoursView(View):
     def get(self, request, course_id):
@@ -535,12 +592,58 @@ class TAProposeOfficeHoursView(View):
 
 class TAUpcomingReservationsView(View):
     def get(self, request):
-        email = request.GET.get("email", "")
-        ta = TA(email=email)
-        result = ta.view_upcoming_reservations()
-        return HttpResponse(str(result))
+        # Logged-in user from session
+        user = User.get_by_id(request.session.get("user_id"))
 
+        # Only TAs can see this page
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can view this page.")
 
+        now = timezone.now()
+
+        # Upcoming reservations:
+        #   - For this TA
+        #   - status == "Reserved"
+        #   - start_time in the future
+        #   - ordered by start_time
+        reservations_qs = (
+            ReservationModel.objects
+            .filter(
+                office_hour__staff_id=user.id,
+                status="Reserved",  # <-- status field on Reservation model
+                start_time__gte=now,
+            )
+            .select_related("office_hour", "student")
+            .order_by("start_time")
+        )
+
+        reservation_rows = []
+        for r in reservations_qs:
+            oh = r.office_hour
+
+            # try to resolve course info (office_hour.course_id -> CourseModel.code)
+            course = CourseModel.objects.filter(code=oh.course_id).first()
+
+            reservation_rows.append({
+                "id": r.id,
+                "student_name": f"{r.student.first_name} {r.student.last_name}",
+                "student_email": r.student.email,
+                "course_code": course.code if course else oh.course_id,
+                "course_name": course.name if course else "",
+                "day_of_week": oh.day_of_week,
+                "location": oh.location,
+                "start": r.start_time,
+                "end": r.end_time,
+            })
+
+        return render(
+            request,
+            "SchedulerApp/ta/upcoming_reservations.html",
+            {
+                "reservations": reservation_rows,
+                "user": user,
+            },
+        )
 class TARecordAttendanceView(View):
     def post(self, request):
         email = request.POST.get("email", "")
@@ -659,9 +762,11 @@ class StudentUpcomingReservationView(View):
 
 class CreateReservationView(View):
     def get(self, request, office_hour_id):
-        return HttpResponse("Reservation created")
+        return HttpResponse("ReservationModel created")
 
 
 class CancelReservationView(View):
     def get(self, request, reservation_id):
         return HttpResponse("Reservation cancelled")
+
+

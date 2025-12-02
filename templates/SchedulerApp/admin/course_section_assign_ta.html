@@ -1,0 +1,139 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Assign TA - TA Scheduler{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+        <div>
+            <h2 class="mb-0">Assign TA to Course</h2>
+            <p class="text-muted mb-0">
+                {{ course.code }} — {{ course.name }} (Section {{ course.section }})
+            </p>
+        </div>
+
+        <a href="/admin/courses/" class="btn btn-secondary">
+            ← Back to Courses
+        </a>
+    </div>
+
+
+
+
+
+    <!-- Quick assign by email -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Assign TA by Email</h5>
+            <p class="text-muted">
+                Enter a TA&#39;s email if you don&#39;t want to search in the list below.
+            </p>
+            <form method="POST" action="{% url 'admin_course_section_assign_ta' course_id %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="assign">
+                <div class="input-group">
+                    <input
+                        type="email"
+                        name="ta_email"
+                        class="form-control"
+                        placeholder="Enter TA email"
+                        required
+                    >
+                    <button class="btn btn-primary">
+                        Assign to Course
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Already assigned TAs -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Assigned TAs for this Course</h5>
+
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for ta in assigned_tas %}
+                    <tr>
+                        <td>{{ ta.first_name }} {{ ta.last_name }}</td>
+                        <td>{{ ta.email }}</td>
+                        <td class="text-end">
+                            <form
+                                method="POST"
+                                action="{% url 'admin_course_section_assign_ta' course_id %}"
+                                class="d-inline"
+                            >
+                                {% csrf_token %}
+                                <input type="hidden" name="ta_email" value="{{ ta.email }}">
+                                <input type="hidden" name="action" value="unassign">
+                                <button class="btn btn-sm btn-outline-danger">
+                                    Unassign
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted">
+                            No TAs assigned to this course yet.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Other TAs -->
+    <div class="card shadow">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Other TAs</h5>
+
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                {% for ta in unassigned_tas %}
+                    <tr>
+                        <td>{{ ta.first_name }} {{ ta.last_name }}</td>
+                        <td>{{ ta.email }}</td>
+                        <td class="text-end">
+                            <form
+                                method="POST"
+                                action="{% url 'admin_course_section_assign_ta' course_id %}"
+                                class="d-inline"
+                            >
+                                {% csrf_token %}
+                                <input type="hidden" name="ta_email" value="{{ ta.email }}">
+                                <input type="hidden" name="action" value="assign">
+                                <button class="btn btn-sm btn-success">
+                                    Assign to Course
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted">
+                            No other TAs available.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

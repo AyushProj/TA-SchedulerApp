@@ -27,10 +27,11 @@ urlpatterns = [
 
     # Sections & office hours placeholders (needed for URL existence)
     path(
-        "admin/courses/<int:course_id>/sections/<int:section_id>/assign_staff/",
-        views.AdminCourseSectionAssignStaffView.as_view(),
-        name="admin_course_section_assign_staff"
+        "admin/courses/<int:course_id>/sections/assign_staff/",
+        views.AdminCourseSectionAssignTaView.as_view(),
+        name="admin_course_section_assign_ta",
     ),
+
     path(
         "admin/courses/<int:course_id>/office_hours/",
         views.AdminCourseOfficeHoursView.as_view(),
@@ -106,7 +107,11 @@ path(
     path("ta/office_hours/", views.TAOfficeHoursView.as_view(), name="ta_office_hours"),
     path("ta/office_hours/propose/", views.TAProposeOfficeHoursView.as_view(), name="ta_office_hours_propose"),
     path("ta/office_hours/<int:course_id>/", views.TAOfficeHoursForCourseView.as_view(), name="ta_office_hours_for_course"),
-    path("ta/upcomming_reservations/", views.TAUpcomingReservationsView.as_view(), name="ta_upcoming_reservations"),
+    path(
+        "ta/upcoming_reservations/",
+        views.TAUpcomingReservationsView.as_view(),
+        name="ta_upcoming_reservations",
+    ),
     path("ta/create_report/", views.TARecordAttendanceView.as_view(), name="ta_record_attendance"),
 
     # STUDENT
@@ -114,7 +119,7 @@ path(
     path("student/office_hour/", views.StudentOfficeHourView.as_view(), name="student_office_hour"),
     path("student/upcoming_reservation/", views.StudentUpcomingReservationView.as_view(), name="student_upcoming_reservation"),
 
-    # Reservation create + cancel
+    # ReservationModel create + cancel
     path(
         "reservation/create/<int:office_hour_id>/",
         views.CreateReservationView.as_view(),
