@@ -1,48 +1,90 @@
 {% extends "SchedulerApp/base.html" %}
 
-{% block title %}Create a Course - TA Scheduler{% endblock %}
+{% block title %}Create Course - TA Scheduler{% endblock %}
 
 {% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+        <h2 class="mb-0">Create Course</h2>
 
-<div class="card shadow-sm">
+        <a href="/admin/courses/" class="btn btn-secondary">
+            ← Back to Courses
+        </a>
+    </div>
+
+    {% if error %}
+        <div class="alert alert-danger">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    <div class="card shadow">
         <div class="card-body">
-
-            <form method="POST" >
+            <form method="POST">
                 {% csrf_token %}
 
-                <!-- First Name -->
+                <!-- Course Code -->
                 <div class="mb-3">
-                    <label class="form-label">Course Code: </label>
-                    <label>
-                        <input type="text" name="code" class="form-control" required>
-                    </label>
+                    <label for="code" class="form-label">Course Code</label>
+                    <input
+                        type="text"
+                        id="code"
+                        name="code"
+                        class="form-control"
+                        placeholder="e.g. CS 351"
+                        value="{{ code }}"
+                        required
+                    >
                 </div>
 
                 <!-- Course Name -->
                 <div class="mb-3">
-                    <label class="form-label">Course Name: </label>
-                    <label>
-                        <input type="text" name="name" class="form-control" required>
-                    </label>
+                    <label for="name" class="form-label">Course Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        class="form-control"
+                        placeholder="e.g. Data Structures and Algorithms"
+                        value="{{ name }}"
+                        required
+                    >
                 </div>
 
                 <!-- Section -->
                 <div class="mb-3">
-                    <label class="form-label">Course Section: </label>
-                    <label>
-                        <input type="text" name="section" class="form-control" required>
-                    </label>
+                    <label for="section" class="form-label">Section</label>
+                    <input
+                        type="text"
+                        id="section"
+                        name="section"
+                        class="form-control"
+                        placeholder="e.g. 001"
+                        value="{{ section }}"
+                        required
+                    >
                 </div>
 
-                <!-- Buttons -->
-                <div class="mt-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Create Course</button>
-                    <a href="/admin/courses" class="btn btn-primary"> Back</a>
+                <!-- Instructor Email -->
+                <div class="mb-3">
+                    <label for="instructor_email" class="form-label">Instructor Email</label>
+                    <input
+                        type="email"
+                        id="instructor_email"
+                        name="instructor_email"
+                        class="form-control"
+                        placeholder="instructor@example.com"
+                        value="{{ instructor_email }}"
+                        required
+                    >
+                    <div class="form-text">
+                        The course will be created and assigned to this instructor.
+                    </div>
                 </div>
 
+                <button type="submit" class="btn btn-primary">
+                    Create Course
+                </button>
             </form>
-
         </div>
     </div>
-
 {% endblock %}

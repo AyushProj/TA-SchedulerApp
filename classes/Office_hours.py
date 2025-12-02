@@ -2,8 +2,9 @@ from SchedulerApp.models import OfficeHourModel
 from django.core.exceptions import ObjectDoesNotExist
 
 
-class Office_hours:   # must match your import
-    def propose(self, staff_id, course_id, day_of_week, start_time, end_time, location, status="PENDING"):
+class Office_hours: # must match your import
+    @staticmethod
+    def propose(staff_id, course_id, day_of_week, start_time, end_time, location, status="PENDING"):
 
         office_hour = OfficeHourModel.objects.create(
             staff_id=staff_id,

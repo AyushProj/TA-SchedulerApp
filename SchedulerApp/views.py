@@ -106,11 +106,11 @@ class AdminStaffListView(View):
         for s in staff_qs:
 
             staff_rows.append({
-                "id": s.id,                    # primary key (probably email)
+                "id": s.id,
                 "first_name": s.first_name,
                 "last_name": s.last_name,
                 "email": getattr(s, "email", s.id),
-                "role": getattr(s, "role", ""),  # adjust if role is FK/choice
+                "role": getattr(s, "role", ""),
             })
 
         return render(
@@ -121,8 +121,6 @@ class AdminStaffListView(View):
 
 class AdminStaffCreateView(View):
     def get(self, request):
-        # Logged-in user for base.html
-
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
@@ -135,13 +133,11 @@ class AdminStaffCreateView(View):
         )
 
     def post(self, request):
-
-        # Check admin authentication
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-        # Retrieve form data
+        #Retrieve form data
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "").strip()
         first_name = request.POST.get("first_name", "").strip()
@@ -190,7 +186,7 @@ class AdminStaffCreateView(View):
             role=role,
         )
 
-        # If domain class validation failed
+        #If domain class validation failed
         if new_user.error is not None:
             return render(
                 request,
@@ -264,15 +260,13 @@ class AdminStaffDeleteView(View):
 
 class AdminCourseListView(View):
     def get(self, request):
-        # get user from session by email
-
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
         courses_qs = CourseModel.objects.filter().order_by("name", "section")
 
-        # Convert to simple rows for your template
+        #Convert to simple rows for template
         course_rows = []
         for c in courses_qs:
             instructor = User.get_by_id(c.instructorId)
@@ -296,37 +290,97 @@ class AdminCourseCreateView(View):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
+
         return render(
             request,
             "SchedulerApp/admin/create_course.html",
-            context={"user": user}
+            {"user": user},
         )
 
     def post(self, request):
-        code_raw = request.POST.get("code", "").strip()
-        name = request.POST.get("name", "").strip()
+        code_str = request.POST.get("code", "").strip()
         section = request.POST.get("section", "").strip()
+        name = request.POST.get("name", "").strip()
+        instructor_email = request.POST.get("instructor_email", "").strip().lower()
 
-        if not code_raw or not name or not section:
-            return render_error("This field is required")
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        # basic validation
+        if not code_str or not name or not section or not instructor_email:
+            return render(
+                request,
+                "SchedulerApp/admin/create_course.html",
+                {
+                    "user": user,
+                    "error": "All fields are required.",
+                    "code": code_str,
+                    "section": section,
+                    "name": name,
+                    "instructor_email": instructor_email,
+                },
+            )
+
 
         try:
-            code = int(code_raw)
+            course_code = int(code_str)
         except ValueError:
-            return render_error("This field is required")
+            return render(
+                request,
+                "SchedulerApp/admin/create_course.html",
+                {
+                    "user": user,
+                    "error": "Course code must be an integer.",
+                    "code": code_str,
+                    "section": section,
+                    "name": name,
+                    "instructor_email": instructor_email,
+                },
+            )
 
-        admin = get_admin()
-        result = admin.create_course(code, name, section)
+        # find instructor by email & role
+        instructor = UserModel.objects.filter(
+            email=instructor_email,
+            role=UserRole.INSTRUCTOR,
+        ).first()
 
-        if result["status"] == "error":
-            return render_error("This field is required")
+        if not instructor:
+            return render(
+                request,
+                "SchedulerApp/admin/create_course.html",
+                {
+                    "user": user,
+                    "error": "Instructor with this email was not found or is not an instructor.",
+                    "code": code_str,
+                    "section": section,
+                    "name": name,
+                    "instructor_email": instructor_email,
+                },
+            )
 
-        CourseModel.objects.create(
-            code=code,
-            name=name,
-            section=section,
-            instructorId=0
+        # use domain Course constructor
+        new_course = Course(
+            course_code=course_code,
+            course_section=section,
+            course_name=name,
+            instructor_id=instructor.id,
         )
+
+        # if domain validation fails, show its error
+        if new_course.error is not None:
+            return render(
+                request,
+                "SchedulerApp/admin/create_course.html",
+                {
+                    "user": user,
+                    "error": new_course.error,
+                    "code": code_str,
+                    "section": section,
+                    "name": name,
+                    "instructor_email": instructor_email,
+                },
+            )
 
         return redirect("/admin/courses/")
 
@@ -465,15 +519,125 @@ class TAOfficeHoursForCourseView(View):
 
 
 class TAProposeOfficeHoursView(View):
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can propose office hours.")
+
+        # 1. fetch TA's courses through StaffAssignmentModel
+        assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
+
+        # Build dropdown list: list of dict {id, name}
+        courses = []
+        for a in assignments:
+            course = a.course
+            courses.append({
+                "id": course.code,
+                "name": f"{course.code} - {course.name} ({course.section})"
+            })
+
+        return render(
+            request,
+            "SchedulerApp/ta/propose_office_hour.html",
+            {"user": user, "courses": courses}
+        )
+
     def post(self, request):
         email = request.POST.get("email", "")
         start = request.POST.get("start", "")
         end = request.POST.get("end", "")
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can propose office hours.")
+
+        # Get form fields
+        course_id = request.POST.get("course_id", "")
+        day = request.POST.get("day_of_week", "")
+        start_time = request.POST.get("start_time", "")
+        end_time = request.POST.get("end_time", "")
         software = request.POST.get("software", "")
 
-        ta = TA(email=email)
-        result = ta.propose_office_hours(start, end, software)
-        return HttpResponse(str(result))
+        assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
+        courses = [
+            {
+                "id": a.course.code,
+                "name": f"{a.course.code} - {a.course.name} ({a.course.section})",
+            }
+            for a in assignments
+        ]
+
+        errors = {}
+
+        # Field validations
+        if not course_id:
+            errors["course_id"] = "Please select a course."
+
+        if not day:
+            errors["day_of_week"] = "Please select a day."
+
+        if not start_time:
+            errors["start_time"] = "Please enter start time."
+
+        if not end_time:
+            errors["end_time"] = "Please enter end time."
+
+        if not software:
+            errors["software"] = "Please choose a software."
+
+        # Try parsing times only if provided
+        import datetime
+        if start_time and end_time:
+            try:
+                start = datetime.datetime.strptime(start_time, "%H:%M").time()
+                end = datetime.datetime.strptime(end_time, "%H:%M").time()
+                if end <= start:
+                    errors["end_time"] = "End time must be later than start time."
+            except:
+                errors["start_time"] = "Invalid time format."
+                errors["end_time"] = "Invalid time format."
+
+        # If any errors then stay on page
+        if errors:
+            return render(
+                request,
+                "SchedulerApp/ta/propose_office_hour.html",
+                {
+                    "user": user,
+                    "courses": courses,
+                    "errors": errors,
+                    "old": request.POST,  # keep filled values
+                }
+            )
+
+        # Validate course exists
+        try:
+            course = CourseModel.objects.get(code=course_id)
+        except CourseModel.DoesNotExist:
+            errors["course_id"] = "Invalid course."
+            return render(
+                request,
+                "SchedulerApp/ta/propose_office_hour.html",
+                {
+                    "user": user,
+                    "courses": courses,
+                    "errors": errors,
+                    "old": request.POST,
+                }
+            )
+
+
+        # SUCCESS
+        return render(
+            request,
+            "SchedulerApp/ta/propose_office_hour.html",
+            {
+                "user": user,
+                "courses": courses,
+                "success": "Office Hour submitted successfully!"
+            },
+        )
 
 
 class TAUpcomingReservationsView(View):
