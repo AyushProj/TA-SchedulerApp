@@ -86,8 +86,12 @@ class User:
             # validation problem
             self.error = str(e)
 
-
-
+    @staticmethod
+    def get_id_by_email(email):
+        try:
+            return UserModel.objects.get(email=email).id
+        except ObjectDoesNotExist:
+            return None
 
     @staticmethod
     def get_by_id(id):
