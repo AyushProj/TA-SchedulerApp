@@ -1,15 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Create Course</title>
-</head>
-<body>
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Create a Course - TA Scheduler{% endblock %}
+
+{% block content %}
 
 <div class="card shadow-sm">
         <div class="card-body">
 
-            <form method="POST" {% csrf_token %}>
+            <form method="POST" >
 
                 <!-- First Name -->
                 <div class="mb-3">
@@ -46,10 +44,10 @@
                 <!-- Buttons -->
                 <div class="mt-4 d-flex gap-2">
                     <button type="submit" class="btn btn-primary">Create Course</button>
-                    <button onclick="window.location.href='courses.html';">
-                    Back
-                    </button>
+                    <a href="/admin/courses" class="btn btn-primary"> Back</a>
                 </div>
+
+
 
 
 
@@ -58,5 +56,4 @@
         </div>
     </div>
 
-</body>
-</html>
+{% endblock %}
