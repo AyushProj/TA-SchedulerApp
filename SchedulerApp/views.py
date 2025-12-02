@@ -493,7 +493,7 @@ class TAUpcomingReservationsView(View):
         #   - start_time in the future
         #   - ordered by start_time
         reservations_qs = (
-            Reservation.objects
+            ReservationModel.objects
             .filter(
                 office_hour__staff_id=user.id,
                 status="Reserved",  # <-- status field on Reservation model

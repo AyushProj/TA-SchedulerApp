@@ -1,6 +1,6 @@
 from classes.Staff import Staff
 from django.utils import timezone
-from SchedulerApp.models import OfficeHourModel, UserModel, Reservation, ReservationStatus, TardyReportModel
+from SchedulerApp.models import OfficeHourModel, UserModel, ReservationModel, ReservationStatus, TardyReportModel
 from django.core.exceptions import ObjectDoesNotExist
 
 
