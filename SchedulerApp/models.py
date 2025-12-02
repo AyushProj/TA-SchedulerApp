@@ -31,19 +31,6 @@ class UserModel(models.Model):
 
 # Create your models here.
 
-#model for the Office Hour class
-class OfficeHourModel(models.Model):
-    # Since IDs are integers in the low level design, validators ensures 5 digits
-    office_hour_id = models.AutoField(primary_key=True)
-    staff_id = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(99999)])
-    course_id = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(99999)])
-    day_of_week = models.CharField(default="M", max_length=1)
-    start_time = models.TimeField()
-    end_time = models.TimeField()
-    location = models.TextField(default='TBD')
-    #OH status shoudld be added here
-    status = models.CharField(max_length=10, default='PENDING')
-
 #model for the Course class
 class CourseModel(models.Model):
     code = models.IntegerField(primary_key=True)
@@ -54,8 +41,46 @@ class CourseModel(models.Model):
     def __str__(self):
         return f"{self.code} - {self.name} ({self.section})"
 
+
+# model for the Office Hour class
+class OfficeHourModel(models.Model):
+    # Since IDs are integers in the low level design, validators ensures 5 digits
+    office_hour_id = models.AutoField(primary_key=True)
+
+    staff_id = models.ForeignKey(
+        UserModel,
+        on_delete=models.CASCADE,
+        limit_choices_to={UserRole.TA, UserRole.INSTRUCTOR},
+        validators=[MinValueValidator(0), MaxValueValidator(99999)]  #Ensures five digit IDs
+    )
+
+    course_id = models.ForeignKey(
+        CourseModel,
+        on_delete=models.CASCADE,
+        validators=[MinValueValidator(0), MaxValueValidator(99999)],
+    )
+
+    day_of_week = models.CharField(default="M", max_length=2, choices={
+        "M": "Monday",
+        "T": "Tuesday",
+        "W": "Wednesday",
+        "R": "Thursday",
+        "F": "Friday",
+        "Sa": "Saturday",
+        "Su": "Sunday"
+    })
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    location = models.TextField(default='TBD')
+    # OH status shoudld be added here
+    status = models.CharField(max_length=10, default='PENDING', choices={
+        "PENDING": "PENDING",
+        "APPROVED": "APPROVED",
+        "DENIED": "DENIED"
+    })
+
 #model for tardy report
-class TardyReport(models.Model):
+class TardyReportModel(models.Model):
     reporter = models.ForeignKey(
         UserModel,
         on_delete=models.CASCADE,
@@ -75,7 +100,7 @@ class ReservationStatus(models.TextChoices):
     ATTENDED = "Attended"
 
 
-class Reservation(models.Model):
+class ReservationModel(models.Model):
     office_hour = models.ForeignKey(
         OfficeHourModel,
         on_delete=models.CASCADE,

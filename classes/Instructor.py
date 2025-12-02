@@ -1,6 +1,23 @@
-from TA import TA
+from Staff import Staff
 
-class Instructor(TA):
+class Instructor(Staff):
+
+    #staff methods
+    def propose_office_hours(self, start, end, software):
+        pass
+
+    def view_meeting_times(self, course_id):
+        pass
+
+    def view_all_staff_office_hours(self, course_id):
+        pass
+
+    def view_upcoming_reservations(self):
+        pass
+
+    def record_attendance(self, student_id, reservation_id, attendance):
+        pass
+    #end staff methods
     def approve_office_hours(self, ta_id, office_hour_id):
         pass
 

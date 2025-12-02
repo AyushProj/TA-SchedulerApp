@@ -1,8 +1,8 @@
-import unittest
+from django.test import TestCase
 import datetime
-import classes.Office_hours as Office_hours
+from classes.Office_hours import Office_hours
 
-class TestOffice_hours(unittest.TestCase):
+class TestOffice_hours(TestCase):
     def setUp(self):
         self.oh = Office_hours()
 
@@ -58,7 +58,3 @@ class TestOffice_hours(unittest.TestCase):
 
         with self.assertRaises(KeyError):
             self.oh.get_staff_id(self.office_hour_id)
-
-
-if __name__ == "__main__":
-    unittest.main()
