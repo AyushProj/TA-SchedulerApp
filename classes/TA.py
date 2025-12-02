@@ -1,10 +1,10 @@
-from classes.User import User
+from classes.Staff import Staff
 from django.utils import timezone
 from SchedulerApp.models import OfficeHourModel, UserModel, Reservation, ReservationStatus, TardyReport
 from django.core.exceptions import ObjectDoesNotExist
 
 
-class TA(User):
+class TA(Staff):
 
     def __init__(self, email="", first_name="", last_name=""):
         super().__init__(email=email, first_name=first_name, last_name=last_name, password="DefaultPassword", role="ta")
