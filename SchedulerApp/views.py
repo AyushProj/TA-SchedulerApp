@@ -1,11 +1,9 @@
-from symtable import Class
 
 from django.views import View
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 
-from classes import Admin
 from classes.Admin import Administrator
 from classes.TA import TA
 from classes.Course import Course
@@ -98,7 +96,8 @@ class LoginView(View):
         elif user.role == UserRole.INSTRUCTOR:
             return redirect("instructor_home")
 
-        return redirect("student_home")
+        elif user.role == UserRole.STUDENT:
+            return HttpResponse("Student home placeholder")
 
 
 
@@ -624,7 +623,7 @@ class AdminCourseSectionAssignTaView(View):
                     "course_id": course_id,  # 👈 again here
                     "tas": tas,
                     "user": user,
-                    "error": "TA with this email was not found or is not a TA.",
+                    "error": "ta with this email was not found or is not a ta.",
                 },
             )
 
@@ -666,7 +665,7 @@ class AdminOfficeHoursView(View):
 
 
 # =============================================================================
-# TA — FULL REAL IMPLEMENTATION USING classes.TA
+# ta — FULL REAL IMPLEMENTATION USING classes.ta
 # =============================================================================
 
 class TAHomeView(View):
@@ -684,7 +683,7 @@ class TAOfficeHoursView(View):
     def get(self, request):
         email = request.GET.get("email", "")
         ta = TA(email=email)
-        result = ta.view_meeting_times(0)  # your TA method signature
+        result = ta.view_meeting_times(0)  # your ta method signature
         return HttpResponse(str(result))
 
 
@@ -696,7 +695,7 @@ class TAOfficeHoursForCourseView(View):
         return HttpResponse(f"Office hours for {course_id}: {len(oh_list)} found")
 
 
-# TA — PROPOSE OFFICE HOURS
+# ta — PROPOSE OFFICE HOURS
 
 DAY_CHOICES = {
     "M": "Monday",
@@ -713,7 +712,7 @@ class TAProposeOfficeHoursView(View):
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can propose office hours.")
 
-        # 1. fetch TA's courses through StaffAssignmentModel
+        # 1. fetch ta's courses through StaffAssignmentModel
         assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
 
         # Build dropdown list: list of dict {id, name}
@@ -744,7 +743,7 @@ class TAProposeOfficeHoursView(View):
         end_time = request.POST.get("end_time", "")
         software = request.POST.get("software", "")
 
-        # TA course list (dropdown)
+        # ta course list (dropdown)
         assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
         courses = [
             {
@@ -809,8 +808,8 @@ class TAProposeOfficeHoursView(View):
 
         # ---------------- SAVE TO DATABASE ----------------
         OfficeHourModel.objects.create(
-            staff_id=user,
-            course_id=course,
+            staff_id=user.id,
+            course_id=course.code,
             day_of_week=day,
             start_time=start,
             end_time=end,
@@ -842,7 +841,7 @@ class TAUpcomingReservationsView(View):
         now = timezone.now()
 
         # Upcoming reservations:
-        #   - For this TA
+        #   - For this ta
         #   - status == "Reserved"
         #   - start_time in the future
         #   - ordered by start_time

@@ -33,11 +33,11 @@ class EditStudentDataAcceptanceTest(TestCase):
             role=UserRole.ADMIN
         )
 
-        # Create a normal TA
+        # Create a normal ta
         self.ta = UserModel.objects.create(
             email="ta@uwm.edu",
             password="tapass",
-            first_name="TA",
+            first_name="ta",
             last_name="User",
             role=UserRole.TA
         )

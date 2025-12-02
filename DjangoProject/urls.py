@@ -115,7 +115,7 @@ path(
         name="instructor_availability"
     ),
 
-    # TA
+    # ta
 
     path("ta/", views.TAHomeView.as_view(), name="ta_home"),
 
