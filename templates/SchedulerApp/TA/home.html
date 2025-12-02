@@ -1,0 +1,132 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}TA Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background-color: #0d0b18 !important;
+    }
+
+    /* ===== Banner ===== */
+    .ta-banner {
+        background: linear-gradient(135deg, #5c00b8, #260040);
+        padding: 40px;
+        border-radius: 18px;
+        margin-bottom: 35px;
+        box-shadow: 0 0 25px rgba(163, 75, 255, 0.4);
+        animation: pulseGlow 3s ease-in-out infinite alternate;
+    }
+
+    .ta-banner h1 {
+        color: #f3e9ff;
+        text-shadow: 0 0 18px rgba(200, 120, 255, 0.7);
+        font-weight: 700;
+    }
+
+    .ta-banner p {
+        color: #c7aaff;
+        margin-top: 10px;
+    }
+
+    @keyframes pulseGlow {
+        from { box-shadow: 0 0 25px rgba(163, 75, 255, 0.4); }
+        to   { box-shadow: 0 0 40px rgba(163, 75, 255, 0.8); }
+    }
+
+    /* ===== Cards ===== */
+    .ta-card {
+        background: #1a152a;
+        border-radius: 16px;
+        padding: 25px;
+        color: #e7d9ff;
+        box-shadow: 0 0 12px rgba(120, 50, 200, 0.3);
+        transition: 0.25s ease-in-out;
+        border: 1px solid rgba(155, 80, 255, 0.3);
+    }
+
+    .ta-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 0 20px rgba(150, 70, 255, 0.7);
+        border-color: rgba(200, 120, 255, 0.8);
+    }
+
+    .ta-card h3 {
+        text-shadow: 0 0 10px rgba(140,0,255,0.7);
+        font-weight: 600;
+    }
+
+    /* ===== Buttons ===== */
+    .action-btn {
+        width: 100%;
+        padding: 18px;
+        border-radius: 14px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        border: none;
+        letter-spacing: 0.5px;
+        margin-top: 15px;
+        transition: 0.22s ease-in-out;
+        box-shadow: 0 0 10px rgba(150, 70, 255, 0.4);
+    }
+
+    .action-btn:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 0 18px rgba(180, 90, 255, 0.8);
+    }
+
+    .btn-view { background: #6a00ff; color: white; }
+    .btn-new { background: #14a1ff; color: white; }
+    .btn-upcoming { background: #ff0077; color: white; }
+
+</style>
+
+
+<!-- ========== BANNER ========== -->
+<div class="ta-banner">
+    <h1>Welcome, {{ user.first_name }} — TA Dashboard</h1>
+</div>
+
+
+<!-- ========== CARD GRID ========== -->
+<div class="container">
+    <div class="row g-4">
+
+        <!-- View Office Hours -->
+        <div class="col-md-4">
+            <div class="ta-card">
+                <h3>View Office Hours</h3>
+                <button class="action-btn btn-view"
+                        onclick="window.location.href='{% url 'ta_office_hours' %}?email={{ user.email }}'">
+                    Open
+                </button>
+            </div>
+        </div>
+
+        <!-- Propose OH -->
+        <div class="col-md-4">
+            <div class="ta-card">
+                <h3>Propose Office Hours</h3>
+                <button class="action-btn btn-new"
+                        onclick="window.location.href='{% url 'ta_office_hours_propose' %}'">
+                    Create
+                </button>
+            </div>
+        </div>
+
+        <!-- Upcoming Reservations -->
+        <div class="col-md-4">
+            <div class="ta-card">
+                <h3>Upcoming Reservations</h3>
+                <button class="action-btn btn-upcoming"
+                        onclick="window.location.href='{% url 'ta_upcoming_reservations' %}?email={{ user.email }}'">
+                    View
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

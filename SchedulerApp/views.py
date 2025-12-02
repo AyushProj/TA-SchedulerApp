@@ -37,10 +37,14 @@ def render_error(msg):
 
 
 class SchedulerHomeView(View):
-
     def get(self, request):
+        # ALWAYS go to login if no active session
+        if not request.session.get("user_id"):
+            return redirect("login")
+
         user = User.get_by_id(request.session.get("user_id"))
-        return render(request, "SchedulerApp/base.html",{"user": user})
+        return render(request, "SchedulerApp/base.html", {"user": user})
+
 
 
 
@@ -50,40 +54,54 @@ class SchedulerHomeView(View):
 
 
 class LoginView(View):
+
     def get(self, request):
-        # Just show the login form
+        # Clear session every time login page loads
+        request.session.flush()
         return render(request, "SchedulerApp/login.html")
 
     def post(self, request):
         email = request.POST.get("email", "").strip()
-        password = request.POST.get("password", "")
+        password = request.POST.get("password", "").strip()
 
-        # Simple required-field check
+        # Required fields
         if not email or not password:
-            return render(
-                request,
-                "SchedulerApp/login.html",
-                {"error": "Email and password are required."},
-            )
-
-        # Use your User helper class to authenticate
-        user = User.login(email, password)
-
-        if user is None:
-            # Login failed
             return render(
                 request,
                 "SchedulerApp/login.html",
                 {"error": "Invalid email or password."},
             )
 
-        # Store info in session
-        request.session["user_id"] = user.id          # integer pk from UserModel
-        request.session["user_role"] = user.role      # "Admin", "Instructor", "TA", "Student"
+        # Authenticate
+        user = User.login(email, password)
+
+        if user is None:
+            # Invalid credentials
+            return render(
+                request,
+                "SchedulerApp/login.html",
+                {"error": "Invalid email or password."},
+            )
+
+        # Save session
+        request.session["user_id"] = user.id
+        request.session["user_role"] = user.role
         request.session["user_email"] = user.email
 
         # Redirect based on role
-        return render(request, "SchedulerApp/base.html", {"user": user})
+        if user.role == UserRole.TA:
+            return redirect("/ta/")
+
+        elif user.role == UserRole.ADMIN:
+            return redirect("admin_home")
+
+        elif user.role == UserRole.INSTRUCTOR:
+            return redirect("instructor_home")
+
+        return redirect("student_home")
+
+
+
 
 class LogoutView(View):
     def get(self, request):
@@ -91,6 +109,14 @@ class LogoutView(View):
         return redirect("/login") # send user to the login page
 
 
+
+class AdminHomeView(View):
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can access this page.")
+
+        return render(request, "SchedulerApp/admin/admin_home.html", {"user": user})
 
 
 class AdminStaffListView(View):
@@ -645,7 +671,13 @@ class AdminOfficeHoursView(View):
 
 class TAHomeView(View):
     def get(self, request):
-        return HttpResponse("TA home")
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can access this page.")
+
+        return render(request, "SchedulerApp/ta/home.html", {"user": user})
+
 
 
 class TAOfficeHoursView(View):
@@ -663,6 +695,16 @@ class TAOfficeHoursForCourseView(View):
         oh_list = ta.view_all_staff_office_hours(course_id)
         return HttpResponse(f"Office hours for {course_id}: {len(oh_list)} found")
 
+
+# TA — PROPOSE OFFICE HOURS
+
+DAY_CHOICES = {
+    "M": "Monday",
+    "T": "Tuesday",
+    "W": "Wednesday",
+    "R": "Thursday",
+    "F": "Friday",
+}
 
 class TAProposeOfficeHoursView(View):
     def get(self, request):
@@ -784,7 +826,6 @@ class TAProposeOfficeHoursView(View):
                 "success": "Office Hour submitted successfully!"
             },
         )
-
 
 class TAUpcomingReservationsView(View):
     def get(self, request):

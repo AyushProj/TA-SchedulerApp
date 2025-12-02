@@ -1,16 +1,27 @@
 from django.urls import path
 from SchedulerApp import views
 
+from django.shortcuts import redirect
+
+def root_redirect(request):
+    return redirect("login")
+
+
 urlpatterns = [
     # Main / Root
-    path("", views.SchedulerHomeView.as_view(), name="scheduler_home"),
+    # ALWAYS go to login when opening the site
+    path("", root_redirect, name="root_redirect"),
+
+
 
     path("login/", views.LoginView.as_view(), name="login"),
-    path("logout/", views.LogoutView.as_view(), name="login"),
+    path("logout/", views.LogoutView.as_view(), name="logout"),
+
 
     # ADMIN
 
-    #path("admin/", views.admin_home, name="admin_home"),
+    path("admin/", views.AdminHomeView.as_view(), name="admin_home"),
+
 
     # Staff
     path("admin/staff/", views.AdminStaffListView.as_view(), name="admin_staff_list"),
@@ -106,6 +117,7 @@ path(
 
     # TA
 
+    path("ta/", views.TAHomeView.as_view(), name="ta_home"),
 
     path("ta/office_hours/", views.TAOfficeHoursView.as_view(), name="ta_office_hours"),
     path("ta/office_hours/propose/", views.TAProposeOfficeHoursView.as_view(), name="ta_office_hours_propose"),
