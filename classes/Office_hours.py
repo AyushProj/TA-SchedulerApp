@@ -7,8 +7,8 @@ class Office_hours: # must match your import
     def propose(staff_id, course_id, day_of_week, start_time, end_time, location, status="PENDING"):
 
         office_hour = OfficeHourModel.objects.create(
-            staff_id=staff_id,
-            course_id=course_id,
+            staff_id_id=staff_id,
+            course_id_id=course_id,
             day_of_week=day_of_week,
             start_time=start_time,
             end_time=end_time,
@@ -52,10 +52,10 @@ class Office_hours: # must match your import
             raise KeyError("Office hour does not exist")
 
     def get_staff_id(self, office_hour_id):
-        return self._get(office_hour_id).staff_id
+        return self._get(office_hour_id).staff_id_id
 
     def get_course_id(self, office_hour_id):
-        return self._get(office_hour_id).course_id
+        return self._get(office_hour_id).course_id_id
 
     def get_start_time(self, office_hour_id):
         return self._get(office_hour_id).start_time

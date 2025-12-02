@@ -1,7 +1,11 @@
 from django.test import TestCase
 import datetime
+
+from classes.Course import Course
 from classes.Reservation import Reservation
-from SchedulerApp.models import OfficeHourModel, UserModel, UserRole
+from classes.User import User
+from SchedulerApp.models import OfficeHourModel, UserModel, UserRole, CourseModel
+
 
 class TestReservation(TestCase):
 
@@ -9,10 +13,31 @@ class TestReservation(TestCase):
         self.res = Reservation()
         self.sample_start = datetime.datetime(2024, 1, 20, 9, 0)
 
+        self.ta = UserModel.objects.create(
+            email="ta@uwm.edu",
+            first_name="Bon",
+            last_name="Jovi",
+            password="password",
+            role="TA"
+        )
+        self.instructor = UserModel.objects.create(
+            email="instructor@uwm.edu",
+            first_name="Ben",
+            last_name="Instructor",
+            password="password",
+            role="Instructor"
+        )
+        self.course = CourseModel.objects.create(
+            code=10101,
+            name="CS361",
+            section="001",
+            instructorId=User.get_id_by_email(self.instructor.email),
+        )
+
         # Create required DB rows
         self.office_hour = OfficeHourModel.objects.create(
-            staff_id=55,
-            course_id=101,
+            staff_id_id=User.get_id_by_email(self.ta.email),
+            course_id_id=10101,
             day_of_week='M',
             start_time=datetime.time(9, 0),
             end_time=datetime.time(10, 0),
