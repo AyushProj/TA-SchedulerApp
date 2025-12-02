@@ -1,0 +1,107 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Propose Office Hour{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <h2 class="mb-4">Propose Office Hour</h2>
+
+    {% if success %}
+        <div class="alert alert-success">{{ success }}</div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <!-- ===================== COURSE ===================== -->
+                <div class="mb-3">
+                    <label class="form-label">Course</label>
+                    <select name="course_id" class="form-select {% if errors.course_id %}is-invalid{% endif %}">
+                        <option value="" disabled {% if not old.course_id %}selected{% endif %}>Select course</option>
+                        {% for c in courses %}
+                            <option value="{{ c.id }}"
+                                {% if old.course_id == c.id|stringformat:"s" %}selected{% endif %}>
+                                {{ c.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if errors.course_id %}
+                        <div class="invalid-feedback d-block">{{ errors.course_id }}</div>
+                    {% endif %}
+                </div>
+
+
+                <!-- ===================== DAY OF WEEK ===================== -->
+                <div class="mb-3">
+                    <label class="form-label">Day of Week</label>
+                    <select name="day_of_week" class="form-select {% if errors.day_of_week %}is-invalid{% endif %}">
+                        <option value="" disabled {% if not old.day_of_week %}selected{% endif %}>Select day</option>
+                        <option value="M" {% if old.day_of_week == "M" %}selected{% endif %}>Monday</option>
+                        <option value="T" {% if old.day_of_week == "T" %}selected{% endif %}>Tuesday</option>
+                        <option value="W" {% if old.day_of_week == "W" %}selected{% endif %}>Wednesday</option>
+                        <option value="R" {% if old.day_of_week == "R" %}selected{% endif %}>Thursday</option>
+                        <option value="F" {% if old.day_of_week == "F" %}selected{% endif %}>Friday</option>
+                    </select>
+                    {% if errors.day_of_week %}
+                        <div class="invalid-feedback d-block">{{ errors.day_of_week }}</div>
+                    {% endif %}
+                </div>
+
+
+                <!-- ===================== START TIME ===================== -->
+                <div class="mb-3">
+                    <label class="form-label">Start Time</label>
+                    <input type="time"
+                           name="start_time"
+                           value="{{ old.start_time }}"
+                           class="form-control {% if errors.start_time %}is-invalid{% endif %}">
+                    {% if errors.start_time %}
+                        <div class="invalid-feedback d-block">{{ errors.start_time }}</div>
+                    {% endif %}
+                </div>
+
+
+                <!-- ===================== END TIME ===================== -->
+                <div class="mb-3">
+                    <label class="form-label">End Time</label>
+                    <input type="time"
+                           name="end_time"
+                           value="{{ old.end_time }}"
+                           class="form-control {% if errors.end_time %}is-invalid{% endif %}">
+                    {% if errors.end_time %}
+                        <div class="invalid-feedback d-block">{{ errors.end_time }}</div>
+                    {% endif %}
+                </div>
+
+
+                <!-- ===================== SOFTWARE ===================== -->
+                <div class="mb-3">
+                    <label class="form-label">Software</label>
+                    <select name="software" class="form-select {% if errors.software %}is-invalid{% endif %}">
+                        <option value="" disabled {% if not old.software %}selected{% endif %}>Select software</option>
+                        <option value="Microsoft Teams" {% if old.software == "Microsoft Teams" %}selected{% endif %}>Microsoft Teams</option>
+                        <option value="Zoom" {% if old.software == "Zoom" %}selected{% endif %}>Zoom</option>
+                    </select>
+                    {% if errors.software %}
+                        <div class="invalid-feedback d-block">{{ errors.software }}</div>
+                    {% endif %}
+                </div>
+
+
+                <!-- ===================== BUTTONS ===================== -->
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Submit Proposal</button>
+                    <a href="/ta/office_hours" class="btn btn-secondary">Cancel</a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}
