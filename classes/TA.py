@@ -1,6 +1,6 @@
 from classes.User import User
 from django.utils import timezone
-from SchedulerApp.models import OfficeHourModel, UserModel, Reservation, ReservationStatus, TardyReport
+from SchedulerApp.models import OfficeHourModel, UserModel, Reservation, ReservationStatus, TardyReportModel
 from django.core.exceptions import ObjectDoesNotExist
 
 
@@ -90,7 +90,7 @@ class TA(User):
             ta_record = UserModel.objects.filter(email=self.email).first()
             if ta_record and (tardy or absent):
                 try:
-                    TardyReport.objects.create(
+                    TardyReportModel.objects.create(
                         reporter=ta_record,
                         student_id=student_id,
                         tardy=tardy,
