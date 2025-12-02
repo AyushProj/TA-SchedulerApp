@@ -8,6 +8,7 @@
         <div class="card-body">
 
             <form method="POST" >
+                {% csrf_token %}
 
                 <!-- First Name -->
                 <div class="mb-3">
@@ -29,15 +30,7 @@
                 <div class="mb-3">
                     <label class="form-label">Course Section: </label>
                     <label>
-                        <input type="number" name="section" class="form-control" required>
-                    </label>
-                </div>
-
-                <!-- Instructor ID -->
-                <div class="mb-3">
-                    <label class="form-label">Instructor ID: </label>
-                    <label>
-                        <input type="number" name="instructor_id" class="form-control" required>
+                        <input type="text" name="section" class="form-control" required>
                     </label>
                 </div>
 
@@ -46,10 +39,6 @@
                     <button type="submit" class="btn btn-primary">Create Course</button>
                     <a href="/admin/courses" class="btn btn-primary"> Back</a>
                 </div>
-
-
-
-
 
             </form>
 
