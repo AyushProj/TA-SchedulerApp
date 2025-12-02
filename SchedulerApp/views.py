@@ -3,7 +3,7 @@ from symtable import Class
 from django.views import View
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
-
+from django.utils import timezone
 from classes.Admin import Administrator
 from classes.TA import TA
 from classes.Course import Course
@@ -433,12 +433,58 @@ class TAProposeOfficeHoursView(View):
 
 class TAUpcomingReservationsView(View):
     def get(self, request):
-        email = request.GET.get("email", "")
-        ta = TA(email=email)
-        result = ta.view_upcoming_reservations()
-        return HttpResponse(str(result))
+        # Logged-in user from session
+        user = User.get_by_id(request.session.get("user_id"))
 
+        # Only TAs can see this page
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can view this page.")
 
+        now = timezone.now()
+
+        # Upcoming reservations:
+        #   - For this TA
+        #   - status == "Reserved"
+        #   - start_time in the future
+        #   - ordered by start_time
+        reservations_qs = (
+            Reservation.objects
+            .filter(
+                office_hour__staff_id=user.id,
+                status="Reserved",  # <-- status field on Reservation model
+                start_time__gte=now,
+            )
+            .select_related("office_hour", "student")
+            .order_by("start_time")
+        )
+
+        reservation_rows = []
+        for r in reservations_qs:
+            oh = r.office_hour
+
+            # try to resolve course info (office_hour.course_id -> CourseModel.code)
+            course = CourseModel.objects.filter(code=oh.course_id).first()
+
+            reservation_rows.append({
+                "id": r.id,
+                "student_name": f"{r.student.first_name} {r.student.last_name}",
+                "student_email": r.student.email,
+                "course_code": course.code if course else oh.course_id,
+                "course_name": course.name if course else "",
+                "day_of_week": oh.day_of_week,
+                "location": oh.location,
+                "start": r.start_time,
+                "end": r.end_time,
+            })
+
+        return render(
+            request,
+            "SchedulerApp/ta/upcoming_reservations.html",
+            {
+                "reservations": reservation_rows,
+                "user": user,
+            },
+        )
 class TARecordAttendanceView(View):
     def post(self, request):
         email = request.POST.get("email", "")

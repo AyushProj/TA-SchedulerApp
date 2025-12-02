@@ -107,7 +107,11 @@ path(
     path("ta/office_hours/", views.TAOfficeHoursView.as_view(), name="ta_office_hours"),
     path("ta/office_hours/propose/", views.TAProposeOfficeHoursView.as_view(), name="ta_office_hours_propose"),
     path("ta/office_hours/<int:course_id>/", views.TAOfficeHoursForCourseView.as_view(), name="ta_office_hours_for_course"),
-    path("ta/upcomming_reservations/", views.TAUpcomingReservationsView.as_view(), name="ta_upcoming_reservations"),
+    path(
+        "ta/upcoming_reservations/",
+        views.TAUpcomingReservationsView.as_view(),
+        name="ta_upcoming_reservations",
+    ),
     path("ta/create_report/", views.TARecordAttendanceView.as_view(), name="ta_record_attendance"),
 
     # STUDENT
