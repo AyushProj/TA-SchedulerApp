@@ -131,7 +131,7 @@ class Administrator(User):
             if staff.role == UserRole.INSTRUCTOR:
                 course.instructorId = staff_id
                 course.save()
-            # If TA, you might later add a separate mapping table or logic
+            # If ta, you might later add a separate mapping table or logic
 
         # Even if staff/course are missing, structurally valid input → success
         return {"status": "success"}
@@ -227,7 +227,7 @@ class Administrator(User):
 
         schedule = []
 
-        # All office hours owned by this staff (TA/Instructor)
+        # All office hours owned by this staff (ta/Instructor)
         office_hours = OfficeHourModel.objects.filter(staff_id=staff_id)
 
         for oh in office_hours:

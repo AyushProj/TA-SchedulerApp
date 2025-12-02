@@ -5,7 +5,7 @@ from SchedulerApp.models import UserModel, UserRole
 class AdminEditStaffAcceptanceTests(TestCase):
 
     def setUp(self):
-        # Staff account (TA)
+        # Staff account (ta)
         self.staff = UserModel.objects.create(
             email="staff@example.com",
             password="staff123",

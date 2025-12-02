@@ -74,14 +74,14 @@ class TestAdministrator(TestCase):
     def test_create_staff_account_valid(self):
         response = self.admin.create_staff_account(
             email="ta@uwm.edu",
-            role="TA"
+            role="ta"
         )
         self.assertEqual(response["status"], "success")
 
     def test_create_staff_account_invalid_email(self):
         response = self.admin.create_staff_account(
             email="invalidEmail",
-            role="TA"
+            role="ta"
         )
         self.assertEqual(response["status"], "error")
 

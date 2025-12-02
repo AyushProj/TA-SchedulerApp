@@ -15,21 +15,21 @@ class EditStaffAccountAcceptanceTest(TestCase):
             role=UserRole.ADMIN
         )
 
-        # Create a TA user
+        # Create a ta user
         self.ta = UserModel.objects.create(
             email="ta@example.com",
             password="tapass",
-            first_name="TA",
+            first_name="ta",
             last_name="User",
             role=UserRole.TA
         )
 
-        # TA to be used in edit
+        # ta to be used in edit
         self.target_ta = UserModel.objects.create(
             email="ta2@example.com",
             password="tapass2",
             first_name="Target",
-            last_name="TA",
+            last_name="ta",
             role=UserRole.TA
         )
 
@@ -38,7 +38,7 @@ class EditStaffAccountAcceptanceTest(TestCase):
         # WHEN they go to the account page
         # THEN they should not see or access edit options
 
-        # Set TA in session (simulating login)
+        # Set ta in session (simulating login)
         session = self.client.session
         session['user_id'] = self.ta.id
         session['user_role'] = self.ta.role
@@ -47,7 +47,7 @@ class EditStaffAccountAcceptanceTest(TestCase):
 
         # Try to access staff list page
         response = self.client.get("/admin/staff/")
-        # Should return 403 Forbidden since TA is not admin
+        # Should return 403 Forbidden since ta is not admin
         self.assertEqual(response.status_code, 403)
         self.assertIn(b"Only admins can perform this action", response.content)
 

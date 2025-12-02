@@ -13,7 +13,7 @@ class TestOffice_hours(TestCase):
             first_name="Bon",
             last_name="Jovic",
             password="password",
-            role="TA"
+            role="ta"
         )
         self.instructor = UserModel.objects.create(
             email="instructor@uwm.edu",
