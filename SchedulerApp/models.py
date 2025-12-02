@@ -43,6 +43,22 @@ class CourseModel(models.Model):
 
 
 # model for the Office Hour class
+DAY_OF_WEEK_CHOICES = [
+    ("M", "Monday"),
+    ("T", "Tuesday"),
+    ("W", "Wednesday"),
+    ("R", "Thursday"),
+    ("F", "Friday"),
+    ("Sa", "Saturday"),
+    ("Su", "Sunday"),
+]
+
+STATUS_CHOICES = [
+    ("PENDING", "Pending"),
+    ("APPROVED", "Approved"),
+    ("DENIED", "Denied"),
+]
+
 class OfficeHourModel(models.Model):
     # Since IDs are integers in the low level design, validators ensures 5 digits
     office_hour_id = models.AutoField(primary_key=True)
@@ -50,34 +66,31 @@ class OfficeHourModel(models.Model):
     staff_id = models.ForeignKey(
         UserModel,
         on_delete=models.CASCADE,
-        limit_choices_to={UserRole.TA, UserRole.INSTRUCTOR},
-        validators=[MinValueValidator(0), MaxValueValidator(99999)]  #Ensures five digit IDs
+        limit_choices_to={'role': [UserRole.TA, UserRole.INSTRUCTOR]},
+        # Removed validators as they are unnecessary for ForeignKey
     )
 
     course_id = models.ForeignKey(
         CourseModel,
         on_delete=models.CASCADE,
-        validators=[MinValueValidator(0), MaxValueValidator(99999)],
+        # Removed validators as they are unnecessary for ForeignKey
     )
 
-    day_of_week = models.CharField(default="M", max_length=2, choices={
-        "M": "Monday",
-        "T": "Tuesday",
-        "W": "Wednesday",
-        "R": "Thursday",
-        "F": "Friday",
-        "Sa": "Saturday",
-        "Su": "Sunday"
-    })
+    day_of_week = models.CharField(
+        max_length=2,
+        default="M",
+        choices=DAY_OF_WEEK_CHOICES
+    )
+
     start_time = models.TimeField()
     end_time = models.TimeField()
     location = models.TextField(default='TBD')
-    # OH status shoudld be added here
-    status = models.CharField(max_length=10, default='PENDING', choices={
-        "PENDING": "PENDING",
-        "APPROVED": "APPROVED",
-        "DENIED": "DENIED"
-    })
+
+    status = models.CharField(
+        max_length=10,
+        default='PENDING',
+        choices=STATUS_CHOICES
+    )
 
 #model for tardy report
 class TardyReportModel(models.Model):
