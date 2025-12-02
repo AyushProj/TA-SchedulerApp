@@ -314,11 +314,8 @@ class AdminCourseCreateView(View):
                 "SchedulerApp/admin/create_course.html",
                 {
                     "user": user,
-                    "error": "All fields are required.",
-                    "code": code_str,
-                    "section": section,
-                    "name": name,
-                    "instructor_email": instructor_email,
+                    "error": "This field is required",
+                    "old": request.POST,
                 },
             )
 
