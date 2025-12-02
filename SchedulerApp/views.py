@@ -39,15 +39,23 @@ def render_error(msg):
 
 class SchedulerHomeView(View):
     def get(self, request):
-        # ALWAYS go to login if no active session
-        if not request.session.get("user_id"):
+        # If no active session then go to login
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user:
             return redirect("login")
 
-        user = User.get_by_id(request.session.get("user_id"))
-        return render(request, "SchedulerApp/base.html", {"user": user})
+        # Redirect based on role (same logic as LoginView.post)
+        if user.role == UserRole.ADMIN:
+            return redirect("admin_home")
 
+        if user.role == UserRole.TA:
+            return redirect("/ta/")
 
+        if user.role == UserRole.INSTRUCTOR:
+            return redirect("instructor_home")
 
+        # default: treat as student
+        return redirect("student_home")
 
 # =============================================================================
 # ADMIN — STAFF MANAGEMENT
@@ -403,7 +411,7 @@ class AdminStaffEditView(View):
                     "last_name": last_name,
                     "email": email,
                     "role": staff.role,
-                    "error": result.get("message", "Unable to update staff."),
+                    "error": "This field is required.",
                 },
             )
 

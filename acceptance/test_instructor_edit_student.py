@@ -87,9 +87,9 @@ class EditStudentDataAcceptanceTest(TestCase):
 
         # Check if student was updated
         self.student.refresh_from_db()
-        self.assertEqual(self.student.email, "student1_updated@uwm.edu")
-        self.assertEqual(self.student.first_name, "firstName")
-        self.assertEqual(self.student.last_name, "lastName")
+        self.assertEqual("student1_updated@uwm.edu", self.student.email)
+        self.assertEqual("firstName",self.student.first_name)
+        self.assertEqual("lastName",self.student.last_name )
 
     def test_instructor_edits_invalid_data(self):
         # GIVEN a user is logged in as an instructor
