@@ -135,37 +135,78 @@ class AdminStaffCreateView(View):
 
     def post(self, request):
 
+        # Check admin authentication
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.ADMIN:
+            return HttpResponseForbidden("Only admins can perform this action.")
+
+        # Retrieve form data
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "").strip()
         first_name = request.POST.get("first_name", "").strip()
         last_name = request.POST.get("last_name", "").strip()
         role = request.POST.get("role", "").strip()
-        user = User.get_by_id(request.session.get("user_id"))
-        if not user or user.role != UserRole.ADMIN:
-            return HttpResponseForbidden("Only admins can perform this action.")
 
+        # Validate empty fields
         if not (email and password and first_name and last_name and role):
             return render(
                 request,
                 "SchedulerApp/admin/staff_create.html",
                 {
                     "user": user,
-                    "error": "All fields are required.",
                     "email": email,
-                    "password": password,
                     "first_name": first_name,
                     "last_name": last_name,
                     "role": role,
+                    "password": password,
+                    "email_error": None,
+                    "error": "All fields are required."
                 },
             )
 
+        # Check if email already exists
+        if UserModel.objects.filter(email=email).exists():
+            return render(
+                request,
+                "SchedulerApp/admin/staff_create.html",
+                {
+                    "user": user,
+                    "email": email,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "role": role,
+                    "password": password,
+                    "email_error": "Email already exists.",
+                },
+            )
+
+        # Create user via your domain class
         new_user = User(
             email=email,
             password=password,
-            first_name=first_name,  # <- uses what you typed
-            last_name=last_name,  # <- uses what you typed
+            first_name=first_name,
+            last_name=last_name,
             role=role,
         )
+
+        # If domain class validation failed
+        if new_user.error is not None:
+            return render(
+                request,
+                "SchedulerApp/admin/staff_create.html",
+                {
+                    "user": user,
+                    "email": email,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "role": role,
+                    "password": password,
+                    "error": new_user.error,
+                    "email_error": None
+                },
+            )
+
+        # Success → redirect back to list
         return redirect("/admin/staff/")
 
 
