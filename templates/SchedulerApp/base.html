@@ -34,9 +34,9 @@
     border-bottom: 1px solid rgba(150, 70, 255, 0.4);
     box-shadow: 0 0 20px rgba(150, 70, 255, 0.3);
 ">
-    <div class="container-fluid">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
 
-        <!-- App Name -->
+        <!-- LEFT: APP NAME -->
         <a class="navbar-brand" href="/" style="
             color: #d7b7ff;
             font-weight: 700;
@@ -45,78 +45,32 @@
             TA Scheduler
         </a>
 
-        <!-- Only Logout -->
-        <ul class="navbar-nav flex-row" style="gap: 18px;">
-            <li class="nav-item">
+        <!-- RIGHT: LOGOUT ONLY -->
+        {% if user %}
+            <a class="neon-logout-btn" href="/logout/">Logout</a>
+        {% endif %}
 
-                <!-- Stylish Logout Button -->
-                <a class="neon-logout-btn" href="/logout/">Logout</a>
+        <!-- Logout Button Styles -->
+        <style>
+            .neon-logout-btn {
+                padding: 8px 20px;
+                border-radius: 12px;
+                color: #ff4d6d !important;
+                font-weight: 600;
+                text-decoration: none;
+                transition: 0.25s ease-in-out;
+                border: 1px solid rgba(255, 77, 109, 0.5);
+                box-shadow: 0 0 10px rgba(255, 77, 109, 0.4);
+            }
 
-                <style>
-                .neon-logout-btn {
-                    padding: 8px 20px;
-                    border-radius: 12px;
-                    color: #ff4d6d;
-                    font-weight: 600;
-                    text-decoration: none;
-                    transition: 0.25s ease-in-out;
-                    border: 1px solid rgba(255, 77, 109, 0.5);
-                    box-shadow: 0 0 10px rgba(255, 77, 109, 0.4);
-                }
-                .neon-logout-btn:hover {
-                    color: white;
-                    background: #ff4d6d;
-                    border-color: #ff4d6d;
-                    box-shadow: 0 0 20px rgba(255, 77, 109, 0.8);
-                    transform: translateY(-2px);
-                }
-                </style>
-
-            </li>
-        </ul>
-
-        <!-- LEFT NAV LINKS -->
-        <ul class="navbar-nav flex-row" style="gap: 18px;">
-            {% if user %}
-
-                {% if user.role == "Admin" %}
-                    <li class="nav-item"><a class="nav-link" href="/admin/staff/">Staff</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/admin/courses/">Courses</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/admin/office_hours/">Office Hours</a></li>
-
-                {% elif user.role == "Instructor" %}
-                    <li class="nav-item"><a class="nav-link" href="/instructor/upcoming_reservations">Reservations</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/instructor/courses">Courses</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/instructor/reports/tardy">Reports</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/instructor/reports/noshow">No-Shows</a></li>
-
-                {% elif user.role == "TA" %}
-                    <li class="nav-item"><a class="nav-link" href="/ta/office_hours">Office Hours</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/ta/upcoming_reservations">Upcoming</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/ta/create_report">Report</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/ta/office_hours/propose/">Propose OH</a></li>
-
-                {% elif user.role == "Student" %}
-                    <li class="nav-item"><a class="nav-link" href="/student/office_hour">Office Hours</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/student/upcoming_reservation">My Reservations</a></li>
-                {% endif %}
-
-            {% endif %}
-        </ul>
-
-        <!-- RIGHT SIDE USER INFO -->
-        <ul class="navbar-nav ms-auto">
-            {% if user %}
-                <li class="nav-item">
-                    <span class="nav-link disabled">
-                        Logged in as {{ user.first_name }} ({{ user.role }})
-                    </span>
-                </li>
-                <li class="nav-item"><a class="nav-link text-danger" href="/logout">Logout</a></li>
-            {% else %}
-                <li class="nav-item"><a class="nav-link" href="/login">Login</a></li>
-            {% endif %}
-        </ul>
+            .neon-logout-btn:hover {
+                color: white !important;
+                background: #ff4d6d;
+                border-color: #ff4d6d;
+                box-shadow: 0 0 20px rgba(255, 77, 109, 0.8);
+                transform: translateY(-2px);
+            }
+        </style>
 
     </div>
 </nav>
