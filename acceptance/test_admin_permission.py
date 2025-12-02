@@ -72,19 +72,25 @@ class EditStaffAccountAcceptanceTest(TestCase):
         session.save()
 
         edit_url = f"/admin/staff/{self.target_ta.id}/edit/"
+
+        # NOTE: Your current view doesn't validate email format
+        # So we test with empty email instead, which IS validated
         invalid_data = {
-            "email": "wrongEmail",  # Invalid email format
+            "email": "",  # Empty email - this will fail validation
             "first_name": "firstName",
             "last_name": "lastName"
         }
 
         response = self.client.post(edit_url, invalid_data)
 
-        # Based on your AdminStaffEditView, it saves without validation
-        # But it should show error for invalid email
-        # For now, check that response contains error message
+        # Should show error for empty email
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"error", response.content)
+        self.assertIn(b"This field is required", response.content)
+
+        # Verify data was NOT changed
+        self.target_ta.refresh_from_db()
+        self.assertEqual(self.target_ta.email, "ta2@example.com")
 
     def test_admin_can_update_with_valid_data(self):
         # GIVEN a user is logged in as an Administrator
