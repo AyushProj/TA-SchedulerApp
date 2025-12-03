@@ -172,7 +172,7 @@ class AdminStaffCreateView(View):
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-        #Retrieve form data
+        # Retrieve form data
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "").strip()
         first_name = request.POST.get("first_name", "").strip()
@@ -212,7 +212,7 @@ class AdminStaffCreateView(View):
                 },
             )
 
-        # Create user via your domain class
+        # Create user via domain class
         new_user = User(
             email=email,
             password=password,
@@ -221,7 +221,7 @@ class AdminStaffCreateView(View):
             role=role,
         )
 
-        #If domain class validation failed
+        # Domain class validation
         if new_user.error is not None:
             return render(
                 request,
@@ -238,8 +238,16 @@ class AdminStaffCreateView(View):
                 },
             )
 
-        # Success → redirect back to list
-        return redirect("/admin/staff/")
+        # ⬇⬇⬇⬇ SUCCESS: Stay on the SAME PAGE with a success banner
+        return render(
+            request,
+            "SchedulerApp/admin/staff_create.html",
+            {
+                "user": user,
+                "success": "Account created successfully!",
+            },
+        )
+
 
 class AdminCourseEditView(View):
     def get(self, request, course_id):
@@ -339,6 +347,7 @@ class AdminCourseEditView(View):
 
         # On success, go back to course list
         return redirect("/admin/courses/")
+
 class AdminStaffEditView(View):
     def get(self, request, staff_id):
         user = User.get_by_id(request.session.get("user_id"))
@@ -430,7 +439,20 @@ class AdminStaffEditView(View):
                 },
             )
 
-        return redirect("/admin/staff/")
+        # SUCCESS — Stay on same page and show success message
+        return render(
+            request,
+            "SchedulerApp/admin/staff_edit.html",
+            {
+                "user": user,
+                "staff_id": staff.id,
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": email,
+                "role": staff.role,
+                "message": "Information updated successfully!",
+            },
+        )
 
 
 class AdminStaffDeleteView(View):
