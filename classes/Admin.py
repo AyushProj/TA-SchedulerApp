@@ -49,11 +49,21 @@ class Administrator(User):
         if not email or "@" not in email or "." not in email:
             return {"status": "error", "message": "Invalid email"}
 
-        # Validate role
-        if role not in (UserRole.TA, UserRole.INSTRUCTOR, UserRole.ADMIN):
-            return {"status": "error", "message": "Invalid role"}
+        # Convert string input into enum
+        role_map = {
+            "ta": UserRole.TA,
+            "instructor": UserRole.INSTRUCTOR,
+            "admin": UserRole.ADMIN,
+        }
 
-        # Save staff in DB
+        # Role must be a valid key
+        if isinstance(role, str):
+            role_lower = role.strip().lower()
+            if role_lower not in role_map:
+                return {"status": "error", "message": "Invalid role"}
+            role = role_map[role_lower]
+
+        # Now role is guaranteed to be a real UserRole enum
         UserModel.objects.create(
             email=email,
             password="defaultpass123",
@@ -63,7 +73,6 @@ class Administrator(User):
         )
 
         return {"status": "success"}
-
 
     # DELETE USER ACCOUNT
     def delete_account(self, user_id):
