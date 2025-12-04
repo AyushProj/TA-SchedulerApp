@@ -7,21 +7,21 @@ class EditStudentDataAcceptanceTest(TestCase):
     def setUp(self):
         self.client = Client()
 
-        # Create a course for the URL
-        self.course = CourseModel.objects.create(
-            code=101,
-            name="CS361",
-            section="001",
-            instructorId=1
-        )
-
-        # Create instructor
+        # Create instructor FIRST so we can use its ID
         self.instructor = UserModel.objects.create(
             email="instructor@uwm.edu",
             password="instructorpass",
             first_name="Instructor",
             last_name="User",
             role=UserRole.INSTRUCTOR
+        )
+
+        # Create a course with the instructor's ID
+        self.course = CourseModel.objects.create(
+            code=101,
+            name="CS361",
+            section="001",
+            instructorId=self.instructor.id  # Use actual instructor ID
         )
 
         # Create admin
@@ -96,14 +96,13 @@ class EditStudentDataAcceptanceTest(TestCase):
             follow=True
         )
 
-        # Your placeholder view returns "Saved student"
         self.assertEqual(response.status_code, 200)
 
-        # Once implemented, uncomment these:
-        # self.student.refresh_from_db()
-        # self.assertEqual(self.student.email, "student1_updated@uwm.edu")
-        # self.assertEqual(self.student.first_name, "firstName")
-        # self.assertEqual(self.student.last_name, "lastName")
+        # Check database was updated
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.email, "student1_updated@uwm.edu")
+        self.assertEqual(self.student.first_name, "firstName")
+        self.assertEqual(self.student.last_name, "lastName")
 
     def test_instructor_edits_invalid_data(self):
         # GIVEN a user is logged in as an instructor
@@ -130,12 +129,12 @@ class EditStudentDataAcceptanceTest(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "error", status_code=200)
 
-        # Once validation is implemented, uncomment:
-        # self.assertContains(response, "error", status_code=200)
-        # self.student.refresh_from_db()
-        # self.assertEqual(self.student.email, "student1@uwm.edu")
-        # self.assertEqual(self.student.first_name, "notChange")
+        # Database should NOT be updated
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.email, "student1@uwm.edu")
+        self.assertEqual(self.student.first_name, "notChange")
 
     def test_instructor_cannot_edit_with_empty_fields(self):
         # GIVEN a user is logged in as an instructor
@@ -162,13 +161,13 @@ class EditStudentDataAcceptanceTest(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "required", status_code=200)
 
-        # Once validation is implemented, uncomment:
-        # self.assertContains(response, "required", status_code=200)
-        # self.student.refresh_from_db()
-        # self.assertEqual(self.student.email, "student1@uwm.edu")
-        # self.assertEqual(self.student.first_name, "notChange")
-        # self.assertEqual(self.student.last_name, "notChange")
+        # Database should NOT be updated
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.email, "student1@uwm.edu")
+        self.assertEqual(self.student.first_name, "notChange")
+        self.assertEqual(self.student.last_name, "notChange")
 
     def test_admin_cannot_edit_student_via_instructor_url(self):
         # GIVEN an admin is logged in
@@ -191,7 +190,7 @@ class EditStudentDataAcceptanceTest(TestCase):
     def test_instructor_can_view_edit_form(self):
         # GIVEN an instructor is logged in
         # WHEN they access the edit page with GET
-        # THEN they should see the edit form
+        # THEN they should see the edit form with student data
 
         # Set instructor in session
         session = self.client.session
@@ -202,11 +201,9 @@ class EditStudentDataAcceptanceTest(TestCase):
 
         response = self.client.get(self.edit_url)
 
-        # Your placeholder view returns "Edit student"
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Edit student", response.content)
 
-        # Once proper template is implemented, uncomment:
-        # self.assertContains(response, self.student.email)
-        # self.assertContains(response, self.student.first_name)
-        # self.assertContains(response, self.student.last_name)
+        # Check that form contains student data
+        self.assertContains(response, self.student.email)
+        self.assertContains(response, self.student.first_name)
+        self.assertContains(response, self.student.last_name)

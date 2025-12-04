@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from classes.Admin import Administrator
 from classes.TA import TA
+from classes.Instructor import Instructor
 from classes.Course import Course
 from classes.User import User
 from classes.Office_hours import Office_hours
@@ -980,13 +981,79 @@ class InstructorStudentCreateView(View):
     def post(self, request, course_id):
         return HttpResponse("Student created")
 
-
 class InstructorStudentEditView(View):
+    required_role = UserRole.INSTRUCTOR
+
+    def _load_user(self, request):
+        user_id = request.session.get("user_id")
+        if not user_id:
+            return None
+        try:
+            return UserModel.objects.get(pk=user_id)
+        except UserModel.DoesNotExist:
+            return None
+
+
+    def _check_instructor(self, user):
+        return user and user.role == UserRole.INSTRUCTOR
+
     def get(self, request, course_id, student_id):
-        return HttpResponse("Edit student")
+
+        user = self._load_user(request)
+        request.user_obj = user
+
+        # Enforce instructor-only
+        if not self._check_instructor(user):
+            return HttpResponseForbidden("Only Instructor")
+
+        student = get_object_or_404(UserModel, pk=student_id, role=UserRole.STUDENT)
+
+        return render(
+            request,
+            "SchedulerApp/instructor/edit_student.html",
+            {
+                "user": request.user_obj,
+                "student": student,
+                "course_id": course_id,
+            }
+        )
 
     def post(self, request, course_id, student_id):
-        return HttpResponse("Saved student")
+
+        # Load and attach user_obj for POST
+        user = self._load_user(request)
+        request.user_obj = user
+
+        # Enforce instructor-only
+        if not self._check_instructor(user):
+            return HttpResponseForbidden("Only Instructor")
+
+        email = request.POST.get("email", "").strip()
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+
+        if not email or not first_name or not last_name:
+            return render_error("This field is required")
+
+        instructor = Instructor(
+            email=request.user_obj.email,
+            first_name=request.user_obj.first_name,
+            last_name=request.user_obj.last_name
+        )
+
+        result = instructor.edit_student_data(
+            student_id,
+            {
+                "email": email,
+                "first_name": first_name,
+                "last_name": last_name
+            }
+        )
+
+        if "Error" in result:
+            return render_error(result)
+
+        return redirect(f"/instructor/courses/{course_id}/students/")
 
 
 class InstructorReportTardyView(View):
