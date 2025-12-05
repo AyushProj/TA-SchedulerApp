@@ -799,8 +799,7 @@ class TAProposeOfficeHoursView(View):
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can propose office hours.")
 
-
-        course_id = request.POST.get("course_id", "").strip()
+        course_ids = request.POST.getlist("course_id")  # can be 1, or many
         day = request.POST.get("day_of_week", "").strip()
         start_time = request.POST.get("start_time", "").strip()
         end_time = request.POST.get("end_time", "").strip()
@@ -819,7 +818,7 @@ class TAProposeOfficeHoursView(View):
         # ---------------- VALIDATION ----------------
         errors = {}
 
-        if not course_id:
+        if not course_ids:
             errors["course_id"] = "Please select a course."
         if not day:
             errors["day_of_week"] = "Please select a day."
@@ -853,26 +852,27 @@ class TAProposeOfficeHoursView(View):
                 },
             )
 
-        try:
-            course = CourseModel.objects.get(code=course_id)
-        except CourseModel.DoesNotExist:
-            errors["course_id"] = "Invalid course."
-            return render(
-                request,
-                "SchedulerApp/ta/propose_office_hour.html",
-                {
-                    "user": user,
-                    "courses": courses,
-                    "errors": errors,
-                    "old": request.POST,
-                },
-            )
+        for course_id in course_ids:
+            try:
+                course = CourseModel.objects.get(code=course_id)
+            except CourseModel.DoesNotExist:
+                errors["course_id"] = "Invalid course."
+                return render(
+                    request,
+                    "SchedulerApp/ta/propose_office_hour.html",
+                    {
+                        "user": user,
+                        "courses": courses,
+                        "errors": errors,
+                        "old": request.POST,
+                    },
+                )
 
         # ---------------- SAVE TO DATABASE ----------------
 
         office_hour_id = Office_hours.propose(
             staff_id=user.id,
-            course_id=course.code,
+            course_ids=course_ids,
             start_time=start,
             end_time=end,
             day_of_week=DAY_CHOICES[day],
