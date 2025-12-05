@@ -79,6 +79,16 @@
         background: #120f22;
         border-radius: 16px;
         overflow: hidden;
+        table-layout: fixed; /* make all day columns equal width */
+    }
+
+    /* Column widths via colgroup */
+    .oh-table col.col-time {
+        width: 70px;
+    }
+
+    .oh-table col.col-day {
+        width: calc((100% - 70px) / 5); /* Mon–Fri, equal columns */
     }
 
     table.oh-table thead {
@@ -94,6 +104,8 @@
         color: #e7d9ff;
         vertical-align: middle;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     table.oh-table th.time-col {
@@ -161,7 +173,6 @@
 
 <div class="oh-banner">
     <h1>Office Hours</h1>
-    <p>Hover over a colored block to see who is holding the office hour and which courses it belongs to.</p>
 </div>
 
 <div class="container">
@@ -207,6 +218,13 @@
         <!-- Week-style table -->
         <div class="oh-table-wrapper">
             <table class="oh-table">
+                <colgroup>
+                    <col class="col-time">
+                    {% for d in days %}
+                        <col class="col-day">
+                    {% endfor %}
+                </colgroup>
+
                 <thead>
                 <tr>
                     <th class="time-col">Time</th>
@@ -224,7 +242,7 @@
 
                         {% for cell in row.cells %}
                             {% if cell.entries %}
-                                <td title="{{ cell.tooltip }}">
+                                <td>
                                     {% for e in cell.entries %}
                                         <div class="oh-block">
                                             {{ e.staff_name }}

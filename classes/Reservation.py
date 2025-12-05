@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.core.exceptions import ObjectDoesNotExist
 
 from SchedulerApp.models import (
@@ -10,17 +10,32 @@ from SchedulerApp.models import (
 
 
 class Reservation:
-
     # ------------------------------------------------------------
     # CREATE RESERVATION
     # ------------------------------------------------------------
-    def create_reservation(self, office_hour_id, student_id, start_time, status="Reserved"):
+    @staticmethod
+    def create_reservation(
+            office_hour_id,
+            student_id,
+            start_time,
+            end_time=None,
+            status="Reserved",
+            duration_blocks=None,
+    ):
         """
         Creates a ReservationModel row in the database.
-        Returns: new reservation_id (int)
-        """
 
-        # Validation (simple, tests don't check deep validation)
+        - If `end_time` is omitted and `duration_blocks` is provided,
+          end_time = start_time + duration_blocks * 15 minutes.
+        - If both `end_time` and `duration_blocks` are omitted,
+          default is 1 hour.
+
+        Returns
+        -------
+        int
+            New reservation_id (primary key).
+        """
+        # Validation
         if not isinstance(office_hour_id, int) or office_hour_id <= 0:
             raise ValueError("Invalid office_hour_id")
 
@@ -30,12 +45,31 @@ class Reservation:
         if not isinstance(start_time, datetime):
             raise ValueError("start_time must be a datetime")
 
-        # The end_time is typically derived — for now, 1 hour after start_time
-        end_time = start_time.replace(hour=start_time.hour + 1)
+        if end_time is not None and not isinstance(end_time, datetime):
+            raise ValueError("end_time must be a datetime when provided")
+
+        # If duration_blocks is provided and no explicit end_time, derive it.
+        if duration_blocks is not None and end_time is None:
+            if not isinstance(duration_blocks, int):
+                raise ValueError("duration_blocks must be an int")
+            if duration_blocks <= 0:
+                raise ValueError("duration_blocks must be positive")
+            # each block = 15 minutes
+            end_time = start_time + timedelta(minutes=15 * duration_blocks)
+
+        # If we still don't have an end_time, default to 1 hour after start.
+        if end_time is None:
+            end_time = start_time + timedelta(hours=1)
 
         # Fetch real FK objects
         office_hour = OfficeHourModel.objects.get(pk=office_hour_id)
         student = UserModel.objects.get(pk=student_id)
+
+        # Normalize status capitalization ("Reserved", "Canceled", etc.)
+        if isinstance(status, str):
+            normalized_status = status.capitalize()
+        else:
+            normalized_status = status
 
         # Create reservation
         new_res = ReservationModel.objects.create(
@@ -43,7 +77,7 @@ class Reservation:
             student=student,
             start_time=start_time,
             end_time=end_time,
-            status=status.capitalize(),  # stored as Reserved, Canceled, etc.
+            status=normalized_status,
         )
 
         return new_res.pk
