@@ -17,6 +17,7 @@ from SchedulerApp.models import (
     ReservationModel,
     OfficeHourModel,
     StaffAssignmentModel,
+
 )
 
 
@@ -54,6 +55,7 @@ class SchedulerHomeView(View):
 
         # default: treat as student
         return redirect("student_home")
+
 
 # =============================================================================
 # ADMIN — STAFF MANAGEMENT
@@ -722,9 +724,11 @@ class AdminOfficeHoursView(View):
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
-            return HttpResponseForbidden("Only admins can perform this action.")
+            return HttpResponseForbidden("Only admins can view this page.")
 
-        return HttpResponse("Office hours placeholder")
+        base_qs = OfficeHourModel.objects.all()
+        context = build_office_hours_week_context(user, request, base_queryset=base_qs)
+        return render(request, "SchedulerApp/view_office_hours.html", context)
 
 
 # =============================================================================
@@ -968,8 +972,15 @@ class InstructorHomeView(View):
 
 
 class InstructorOfficeHoursView(View):
-    def get(self, request, course_id):
-        return HttpResponse("Instructor office hours list")
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can view this page.")
+
+        # Base: only OH for this instructor (they can still filter further)
+        base_qs = OfficeHourModel.objects.filter(staff_id=user.id)
+        context = build_office_hours_week_context(user, request, base_queryset=base_qs)
+        return render(request, "SchedulerApp/office_hours.html", context)
 
 
 class InstructorOfficeHoursCreateView(View):
@@ -1071,4 +1082,204 @@ class CancelReservationView(View):
     def get(self, request, reservation_id):
         return HttpResponse("Reservation cancelled")
 
+
+
+
+# =============================================================================
+# Herlper methods
+# =============================================================================
+
+def build_office_hours_week_context(user, request, base_queryset=None):
+    """
+    Build context for a week-style office hours view, with:
+    - 15-minute time slots as rows
+    - Mon–Fri as columns
+    - Filter by course or staff email
+    - Hover tooltip: staff name + assigned courses
+    """
+
+    # ---- Filters from query string ----
+    course_code = request.GET.get("course", "").strip()
+    staff_email = request.GET.get("staff", "").strip()
+
+    # ---- Base queryset ----
+    oh_qs = (
+        base_queryset
+        or OfficeHourModel.objects.all()
+    )
+    oh_qs = oh_qs.select_related("staff_id").prefetch_related("course_assignments__course")
+
+    # Apply filters
+    if course_code:
+        oh_qs = oh_qs.filter(course_assignments__course__code=course_code)
+    if staff_email:
+        oh_qs = oh_qs.filter(staff_id__email=staff_email)
+
+    oh_qs = oh_qs.order_by("day_of_week", "start_time")
+
+    # ---- Course dropdown options ----
+    course_qs = (
+        CourseModel.objects
+        .filter(office_hours__isnull=False)
+        .distinct()
+        .order_by("code")
+    )
+    courses = [
+        {
+            "code": c.code,
+            "label": f"{c.code} - {c.name} ({c.section})",
+        }
+        for c in course_qs
+    ]
+
+    # ---- Staff dropdown options ----
+    staff_qs = (
+        UserModel.objects
+        .filter(officehourmodel__isnull=False)
+        .filter(role__in=[UserRole.TA, UserRole.INSTRUCTOR])
+        .distinct()
+        .order_by("last_name", "first_name")
+    )
+    staff_list = [
+        {
+            "email": s.email,
+            "label": f"{s.first_name} {s.last_name} ({s.email})",
+        }
+        for s in staff_qs
+    ]
+
+    # ---- Time range (min/max across filtered OHs) ----
+    if oh_qs.exists():
+        min_start = min(oh.start_time for oh in oh_qs)
+        max_end = max(oh.end_time for oh in oh_qs)
+    else:
+        # Default grid 08:00–18:00 if no office hours
+        min_start = datetime.time(8, 0)
+        max_end = datetime.time(18, 0)
+
+    def round_down_to_15(t: datetime.time) -> datetime.time:
+        return t.replace(
+            minute=(t.minute // 15) * 15,
+            second=0,
+            microsecond=0,
+        )
+
+    def round_up_to_15(t: datetime.time) -> datetime.time:
+        total_minutes = t.hour * 60 + t.minute
+        total_minutes = ((total_minutes + 14) // 15) * 15
+        hour = total_minutes // 60
+        minute = total_minutes % 60
+        if hour >= 24:
+            hour = 23
+            minute = 45
+        return t.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+    start_t = round_down_to_15(min_start)
+    end_t = round_up_to_15(max_end)
+
+    # ---- Build 15-minute time slots ----
+    slots = []
+    cur_dt = datetime.datetime.combine(datetime.date.today(), start_t)
+    end_dt = datetime.datetime.combine(datetime.date.today(), end_t)
+
+    while cur_dt <= end_dt:
+        slots.append(cur_dt.time())
+        cur_dt += datetime.timedelta(minutes=15)
+
+    time_slots = [t.strftime("%H:%M") for t in slots]
+
+    # ---- Days for columns (Mon–Fri) ----
+    days = [
+        {"code": "M", "label": "Mon"},
+        {"code": "T", "label": "Tue"},
+        {"code": "W", "label": "Wed"},
+        {"code": "R", "label": "Thu"},
+        {"code": "F", "label": "Fri"},
+    ]
+
+    # Normalize possible full names to your M/T/W/R/F codes
+    day_code_map = {
+        "Monday": "M",
+        "Tuesday": "T",
+        "Wednesday": "W",
+        "Thursday": "R",
+        "Friday": "F",
+        "Saturday": "Sa",
+        "Sunday": "Su",
+    }
+
+    # ---- Map (day_code, time_str) -> list of OH entries ----
+    cell_map = defaultdict(list)
+
+    for oh in oh_qs:
+        staff_name = f"{oh.staff_id.first_name} {oh.staff_id.last_name}"
+
+        # Courses via CourseOfficeHourAssignmentModel
+        assigned_courses = [
+            f"{a.course.code} ({a.course.section})"
+            for a in oh.course_assignments.all()
+        ]
+
+        day_code = oh.day_of_week
+        if day_code in day_code_map:
+            day_code = day_code_map[day_code]
+
+        # Covered slots for this office hour
+        oh_start_dt = datetime.datetime.combine(
+            datetime.date.today(),
+            round_down_to_15(oh.start_time),
+        )
+        oh_end_dt = datetime.datetime.combine(
+            datetime.date.today(),
+            round_up_to_15(oh.end_time),
+        )
+
+        cur = oh_start_dt
+        while cur < oh_end_dt:
+            key = (day_code, cur.time().strftime("%H:%M"))
+            cell_map[key].append(
+                {
+                    "staff_name": staff_name,
+                    "courses": assigned_courses,
+                    "location": oh.location,
+                    "status": oh.status,
+                }
+            )
+            cur += datetime.timedelta(minutes=15)
+
+    # ---- Build rows for template ----
+    rows = []
+    for ts in time_slots:
+        row_cells = []
+        for d in days:
+            entries = cell_map.get((d["code"], ts), [])
+            tooltip_parts = []
+            for e in entries:
+                courses_str = ", ".join(e["courses"]) if e["courses"] else "No courses"
+                tooltip_parts.append(f"{e['staff_name']} — {courses_str}")
+            tooltip = " | ".join(tooltip_parts)
+            row_cells.append(
+                {
+                    "day_code": d["code"],
+                    "entries": entries,
+                    "tooltip": tooltip,
+                }
+            )
+        rows.append(
+            {
+                "time": ts,
+                "cells": row_cells,
+            }
+        )
+
+    context = {
+        "user": user,
+        "days": days,
+        "rows": rows,
+        "courses": courses,
+        "staff_list": staff_list,
+        "selected_course": course_code,
+        "selected_staff": staff_email,
+    }
+    return context
 
