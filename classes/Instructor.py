@@ -24,8 +24,8 @@ class Instructor(Staff):
             email=email,
             first_name=first_name,
             last_name=last_name,
-            password="DefaultPassword",
-            role="instructor"
+            password="pass", #Putting this as pass for now -> will change later
+            role=UserRole.INSTRUCTOR
         )
 
     def propose_office_hours(self, start, end, software):
