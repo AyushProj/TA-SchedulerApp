@@ -19,46 +19,67 @@
 
     /* Neon Card Wrapper */
     .neon-card {
-        background: rgba(20, 16, 35, 0.6);
+        background: rgba(20, 16, 35, 0.65);
         backdrop-filter: blur(12px);
         border-radius: 18px;
-        padding: 25px;
+        padding: 30px;
         border: 1px solid rgba(150, 70, 255, 0.25);
         box-shadow: 0 0 35px rgba(150, 70, 255, 0.25);
+        margin-top: 25px;
     }
 
-    /* Table Header */
-    thead {
-        background: linear-gradient(90deg, #3a2a5f, #2a2044);
-        color: #e9defc;
-        border-bottom: 2px solid rgba(180, 120, 255, 0.3);
+
+    /* Transparent table + text colors */
+    table, table * {
+        background: transparent !important;
+        color: #e6d7ff !important;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+    /* Header styling */
+    thead tr {
+        background: rgba(40, 32, 70, 0.9) !important;
+        border-radius: 10px;
     }
 
     thead th {
-        padding: 14px;
-        font-size: 1.05rem;
-        font-weight: 600;
-        text-shadow: 0 0 8px rgba(180, 120, 255, 0.5);
+        padding: 15px;
+        font-weight: 700;
+        color: #f0e6ff !important;
+        border: none !important;
+        text-shadow: 0 0 8px rgba(180, 120, 255, 0.7);
     }
 
-    /* Table Body */
+    /* Body rows */
     tbody tr {
-        background: rgba(23, 18, 38, 0.75);
-        border-bottom: 1px solid rgba(180, 90, 255, 0.2);
-        transition: 0.25s ease-in-out;
+        background: rgba(26, 20, 45, 0.75) !important;
+        border-radius: 12px;
+        transition: 0.25s ease;
     }
 
     tbody tr:hover {
-        background: rgba(35, 28, 60, 0.85);
-        box-shadow: inset 0 0 12px rgba(150, 70, 255, 0.4);
+        background: rgba(45, 35, 70, 0.9) !important;
+        box-shadow: 0 0 12px rgba(150, 70, 255, 0.4);
     }
 
     tbody td {
-        padding: 14px;
-        color: #e6d7ff;
+        padding: 16px 18px !important;
+        border-top: none !important;
+        border-bottom: none !important;
     }
 
-    /* Buttons */
+    /* Remove bootstrap striping */
+    .table-striped > tbody > tr:nth-of-type(odd),
+    .table-striped > tbody > tr:nth-of-type(even) {
+        background: rgba(26, 20, 45, 0.75) !important;
+    }
+
+    /* Create Button */
     .btn-create {
         background: linear-gradient(90deg, #8b5dff, #612bff);
         border: none;
@@ -75,39 +96,38 @@
     }
 
     .btn-edit {
-        background: #4f7bff;
+        background: #7f61ff;
         border: none;
         color: white;
         padding: 8px 18px;
         border-radius: 10px;
         font-weight: 600;
-        box-shadow: 0 0 12px rgba(70, 120, 255, 0.6);
+        box-shadow: 0 0 12px rgba(130, 80, 255, 0.6);
         transition: 0.2s;
     }
     .btn-edit:hover {
-        background: #7aa2ff;
-        box-shadow: 0 0 20px rgba(100, 150, 255, 1);
+        background: #9c80ff;
+        box-shadow: 0 0 18px rgba(150, 90, 255, 1);
         transform: translateY(-1px);
     }
 
     .btn-delete {
-        background: #ff2f7a;
+        background: #e94057;
         border: none;
         color: white;
         padding: 8px 18px;
         border-radius: 10px;
         font-weight: 600;
-        box-shadow: 0 0 12px rgba(255, 60, 120, 0.7);
+        box-shadow: 0 0 10px rgba(255, 70, 80, 0.4);
         transition: 0.2s;
     }
     .btn-delete:hover {
-        background: #ff5da0;
-        box-shadow: 0 0 20px rgba(255, 90, 150, 1);
+        background: #ff5167;
+        box-shadow: 0 0 15px rgba(255, 77, 109, 0.8);
         transform: translateY(-1px);
     }
 
 </style>
-
 
 <!-- Header Row -->
 <div class="d-flex justify-content-between align-items-center mt-3 mb-4">
@@ -118,10 +138,9 @@
     </a>
 </div>
 
-
 <!-- Table Card -->
 <div class="neon-card">
-    <table class="table table-borderless table-hover align-middle">
+    <table class="table table-hover align-middle">
         <thead>
             <tr>
                 <th>Name</th>
