@@ -1,20 +1,24 @@
-from SchedulerApp.models import OfficeHourModel
+from SchedulerApp.models import OfficeHourModel, CourseOfficeHourAssignmentModel
 from django.core.exceptions import ObjectDoesNotExist
 
 
 class Office_hours: # must match your import
     @staticmethod
-    def propose(staff_id, course_id, day_of_week, start_time, end_time, location, status="PENDING"):
+    def propose(staff_id, day_of_week, course_ids, start_time, end_time, location, status="PENDING"):
 
         office_hour = OfficeHourModel.objects.create(
             staff_id_id=staff_id,
-            course_id_id=course_id,
             day_of_week=day_of_week,
             start_time=start_time,
             end_time=end_time,
             location=location,
             status=status
         )
+        for course_id in course_ids:
+            course_to_office_hour = CourseOfficeHourAssignmentModel.objects.create(
+                office_hour=office_hour,
+                course_id=course_id,
+            )
 
         return office_hour.office_hour_id
 
@@ -54,8 +58,9 @@ class Office_hours: # must match your import
     def get_staff_id(self, office_hour_id):
         return self._get(office_hour_id).staff_id_id
 
-    def get_course_id(self, office_hour_id):
-        return self._get(office_hour_id).course_id_id
+    def get_courses(self, office_hour_id):
+        return self._get(office_hour_id).courses.all()
+
 
     def get_start_time(self, office_hour_id):
         return self._get(office_hour_id).start_time

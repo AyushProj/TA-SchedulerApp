@@ -9,6 +9,7 @@ from SchedulerApp.models import (
     ReservationStatus,
     TardyReportModel,
     CourseModel,
+    StudentEnrollmentModel,
     UserRole
 )
 
@@ -174,26 +175,25 @@ class Instructor(Staff):
         except Exception:
             return []
 
-    def upload_student_data(self, student_list):
+    def upload_student_data(self, email_list, course_code):
 
         results = {
-            "created": 0,
-            "updated": 0,
-            "errors": []
+            "created": 0,  # new student Users created
+            "linked": 0,  # student–course links created/found
+            "errors": [],
         }
 
-        for student_data in student_list:
-            try:
-                # Validate required fields
-                email = student_data.get("email", "").strip()
-                first_name = student_data.get("first_name", "").strip()
-                last_name = student_data.get("last_name", "").strip()
+        # Find the course once
+        course = CourseModel.objects.filter(code=course_code).first()
+        if not course:
+            results["errors"].append(f"Course with code {course_code} not found.")
+            return results
 
-                if not email or not first_name or not last_name:
-                    results["errors"].append(
-                        f"Missing required fields for {email or 'unknown'}"
-                    )
-                    continue
+        for raw_email in email_list:
+            try:
+                email = (raw_email or "").strip()
+                if not email:
+                    continue  # skip empty lines
 
                 # Validate email format
                 try:
@@ -202,34 +202,46 @@ class Instructor(Staff):
                     results["errors"].append(f"Invalid email format: {email}")
                     continue
 
-                # Check if student exists
-                student = UserModel.objects.filter(email=email).first()
+                # Look for existing student (do NOT change their data)
+                student = UserModel.objects.filter(
+                    email=email,
+                    role=UserRole.STUDENT
+                ).first()
 
-                if student:
-                    # Update existing student
-                    student.first_name = first_name
-                    student.last_name = last_name
-                    student.save()
-                    results["updated"] += 1
-                else:
-                    # Create new student
+                # If not found, create a new student with temp password
+                if not student:
+                    temp_password = (raw_email)
+                    # temp_password = "".join(
+                    #     secrets.choice(string.ascii_letters + string.digits)
+                    #     for _ in range(12)
+                    # ) return it if we will get feedback to enable this feature to generate a temp password
+
                     try:
-                        UserModel.objects.create(
+                        student = UserModel.objects.create(
                             email=email,
-                            first_name=first_name,
-                            last_name=last_name,
+                            password=temp_password,
+                            first_name="",
+                            last_name="",
                             role=UserRole.STUDENT,
-                            password=student_data.get("password", "default_password")
                         )
                         results["created"] += 1
                     except Exception:
                         results["errors"].append(
                             f"Failed to create student: {email}"
                         )
+                        continue
 
-            except Exception as e:
+                # Do NOT change existing student's name/password
+                # Just make sure they are assigned to this course
+                StudentEnrollmentModel.objects.get_or_create(
+                    student=student,
+                    course=course,
+                )
+                results["linked"] += 1
+
+            except Exception:
                 results["errors"].append(
-                    f"Unexpected error for {student_data.get('email', 'unknown')}"
+                    f"Unexpected error for {raw_email or 'unknown'}"
                 )
 
         return results
