@@ -79,6 +79,21 @@
         transform: translateY(-1px);
     }
 
+    .btn-outline-secondary {
+        border-radius: 12px;
+        border-color: rgba(200, 200, 220, 0.6);
+        color: #e6d7ff;
+        background: transparent;
+        padding: 6px 15px;
+        font-weight: 500;
+        transition: 0.2s;
+    }
+
+    .btn-outline-secondary:hover {
+        background: rgba(230, 215, 255, 0.05);
+        box-shadow: 0 0 12px rgba(150, 150, 180, 0.6);
+    }
+
     .alert-success {
         background: rgba(25, 135, 84, 0.12);
         border-color: rgba(25, 135, 84, 0.6);
@@ -89,6 +104,11 @@
         background: rgba(220, 53, 69, 0.12);
         border-color: rgba(220, 53, 69, 0.6);
         color: #ffb3c0;
+    }
+
+    .neon-divider {
+        border-color: rgba(151, 84, 255, 0.45);
+        box-shadow: 0 0 10px rgba(151, 84, 255, 0.7);
     }
 
     /* Table styling similar to staff, but for OH grid */
@@ -190,7 +210,6 @@
     <h2>Office Hours</h2>
     <p class="text-muted">
         Below you can see office hours for the courses you are enrolled in.
-        Green blocks are available; grey blocks are already reserved.
     </p>
 
     {% if success %}
@@ -229,6 +248,26 @@
 
     <!-- Week grid -->
     <div class="neon-card">
+
+        <!-- Week navigation -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <a href="?week_start={{ prev_week_start }}{% if selected_course %}&course={{ selected_course }}{% endif %}"
+                   class="btn btn-outline-secondary btn-sm">
+                    &lt;
+                </a>
+                <span class="fw-semibold">
+                    Week: {{ week_label }}
+                </span>
+                <a href="?week_start={{ next_week_start }}{% if selected_course %}&course={{ selected_course }}{% endif %}"
+                   class="btn btn-outline-secondary btn-sm">
+                    &gt;
+                </a>
+            </div>
+        </div>
+
+        <hr class="neon-divider">
+
         {% if rows %}
             <div class="office-hours-table-wrapper">
                 <table class="table office-hours-table align-middle">
@@ -268,6 +307,8 @@
                                                           action="{% url 'create_reservation' e.office_hour_id %}"
                                                           class="mt-2">
                                                         <input type="hidden" name="start" value="{{ e.start_time_str }}">
+                                                        <input type="hidden" name="week_start" value="{{ week_start }}">
+                                                        <input type="hidden" name="day" value="{{ cell.day_code }}">
                                                         <button type="submit" class="btn btn-success btn-sm">
                                                             Reserve
                                                         </button>

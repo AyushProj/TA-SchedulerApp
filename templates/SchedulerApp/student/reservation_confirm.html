@@ -99,6 +99,9 @@
         </h5>
 
         <p class="mb-1">
+            <strong>Date:</strong> {{ appointment_date|date:"Y-m-d" }}
+        </p>
+        <p class="mb-1">
             <strong>Day:</strong> {{ office_hour.day_of_week }}
         </p>
         <p class="mb-1">
@@ -115,6 +118,8 @@
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="start_time" value="{{ start_time_str }}">
+            <input type="hidden" name="week_start" value="{{ week_start }}">
+            <input type="hidden" name="day" value="{{ day_code }}">
 
             <div class="row g-4">
                 <div class="col-md-6">
@@ -150,7 +155,7 @@
             </div>
 
             <div class="mt-4 d-flex justify-content-between">
-                <a href="/student/office_hours/" class="btn btn-outline-secondary">
+                <a href="/student/office_hours/?week_start={{ week_start }}" class="btn btn-outline-secondary">
                     Cancel
                 </a>
                 <button type="submit" class="btn btn-primary">
