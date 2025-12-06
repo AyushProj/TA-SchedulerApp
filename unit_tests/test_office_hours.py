@@ -6,6 +6,7 @@ from classes.Office_hours import Office_hours
 from classes.User import User
 
 class TestOffice_hours(TestCase):
+
     def setUp(self):
         self.oh = Office_hours()
         self.ta = UserModel.objects.create(
@@ -29,15 +30,15 @@ class TestOffice_hours(TestCase):
             instructorId=User.get_id_by_email(self.instructor.email),
         )
 
-        # Pretend propose() creates an office hour and returns its ID
+        # FIX: pass course_ids list, not course_id
         self.office_hour_id = self.oh.propose(
             staff_id=User.get_id_by_email(self.ta.email),
-            course_id=10101,
-            status="PENDING",
             day_of_week="Monday",
+            course_ids=[10101],
             start_time=datetime.time(9, 0),
             end_time=datetime.time(10, 0),
-            location='E100'
+            location='E100',
+            status="PENDING"
         )
 
     def test_propose_returns_int(self):
@@ -48,9 +49,10 @@ class TestOffice_hours(TestCase):
         value = self.oh.get_staff_id(self.office_hour_id)
         self.assertEqual(value, self.ta.id)
 
-    def test_get_course_id(self):
-        value = self.oh.get_course_id(self.office_hour_id)
-        self.assertEqual(value, 10101)
+    def test_get_courses(self):
+        courses = self.oh.get_courses(self.office_hour_id)
+        self.assertEqual(courses.count(), 1)
+        self.assertEqual(courses.first().code, 10101)
 
     def test_get_start_time(self):
         value = self.oh.get_start_time(self.office_hour_id)
