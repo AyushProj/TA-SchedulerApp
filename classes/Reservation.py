@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from django.core.exceptions import ObjectDoesNotExist
+from django.utils import timezone
 
 from SchedulerApp.models import (
     ReservationModel as ReservationModel,
@@ -60,14 +61,18 @@ class Reservation:
         # CHECK IF STUDENT ALREADY HAS A RESERVATION FOR THIS COURSE
         # ------------------------------------------------------------
 
+        now = timezone.now()
+
         existing = ReservationModel.objects.filter(
             student=student,
             course=course,
-            status=ReservationStatus.RESERVED
+            status=ReservationStatus.RESERVED,
+            start_time__gte=now  # ONLY upcoming reservations matter
         ).exists()
 
         if existing:
-            raise ValueError("Student already has a reservation for this course.")
+            raise ValueError("Student already has an upcoming reservation for this course.")
+
 
         # Normalize status
         normalized_status = status.capitalize() if isinstance(status, str) else status
@@ -76,7 +81,7 @@ class Reservation:
         new_res = ReservationModel.objects.create(
             office_hour=office_hour,
             student=student,
-            course=course,  # SAVE NEW FIELD
+            course=course,
             start_time=start_time,
             end_time=end_time,
             status=normalized_status,
