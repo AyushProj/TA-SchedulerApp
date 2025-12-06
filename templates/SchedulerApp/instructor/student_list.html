@@ -1,0 +1,126 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Students - {{ course.name }}{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background-color: #0d0b18 !important;
+    }
+
+    .banner {
+        background: linear-gradient(135deg, #4caf50, #66bb6a);
+        padding: 30px;
+        border-radius: 18px;
+        margin-bottom: 30px;
+        box-shadow: 0 0 25px rgba(76, 175, 80, 0.4);
+        color: #e8f5e9;
+    }
+
+    .student-table {
+        background: #1a152a;
+        border-radius: 16px;
+        padding: 30px;
+        box-shadow: 0 0 12px rgba(76, 175, 80, 0.3);
+        border: 1px solid rgba(76, 175, 80, 0.3);
+    }
+
+    table {
+        width: 100%;
+        color: #e7d9ff;
+    }
+
+    th {
+        color: #a5d6a7;
+        text-align: left;
+        padding: 15px;
+        border-bottom: 2px solid #4caf50;
+    }
+
+    td {
+        padding: 12px 15px;
+        border-bottom: 1px solid rgba(76, 175, 80, 0.2);
+    }
+
+    tr:hover {
+        background: rgba(76, 175, 80, 0.1);
+    }
+
+    .btn-edit {
+        background: #ff9800;
+        color: white;
+        padding: 8px 20px;
+        border-radius: 8px;
+        border: none;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .btn-edit:hover {
+        background: #ffb74d;
+        box-shadow: 0 0 12px rgba(255, 152, 0, 0.8);
+    }
+
+    .btn-back {
+        background: #6a00ff;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 10px;
+        font-weight: 600;
+        border: none;
+        margin-top: 20px;
+        cursor: pointer;
+    }
+
+    .btn-back:hover {
+        background: #8b2dff;
+    }
+</style>
+
+<div class="banner">
+    <h1>📋 Students in {{ course.name }} ({{ course.section }})</h1>
+    <p>Course Code: {{ course.code }}</p>
+</div>
+
+<div class="container">
+    <div class="student-table">
+        {% if students %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ student.first_name }} {{ student.last_name }}</td>
+                    <td>{{ student.email }}</td>
+                    <td>
+                        <button class="btn-edit"
+                                onclick="window.location.href='{% url 'instructor_student_edit' course_id=course_id student_id=student.id %}'">
+                            ✏️ Edit / Reset Password
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color: #c8e6c9; text-align: center;">No students found in this course.</p>
+        {% endif %}
+
+        <div class="text-center">
+            <button class="btn-back"
+                    onclick="window.location.href='{% url 'instructor_student_manage' course_id=course_id %}'">
+                ← Back to Student Management
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

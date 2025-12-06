@@ -1,0 +1,251 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Upload Students{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background-color: #0d0b18 !important;
+    }
+
+    .upload-banner {
+        background: linear-gradient(135deg, #4caf50, #66bb6a);
+        padding: 35px;
+        border-radius: 18px;
+        margin-bottom: 30px;
+        box-shadow: 0 0 25px rgba(76, 175, 80, 0.4);
+        color: #e8f5e9;
+    }
+
+    .upload-card {
+        background: #1a152a;
+        border-radius: 16px;
+        padding: 40px;
+        color: #e7d9ff;
+        box-shadow: 0 0 12px rgba(76, 175, 80, 0.3);
+        border: 1px solid rgba(76, 175, 80, 0.3);
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .upload-card h3 {
+        color: #a5d6a7;
+        text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        font-weight: 600;
+        margin-bottom: 25px;
+    }
+
+    .file-input-wrapper {
+        position: relative;
+        overflow: hidden;
+        display: inline-block;
+        width: 100%;
+        margin-bottom: 20px;
+    }
+
+    .file-input-wrapper input[type=file] {
+        font-size: 100px;
+        position: absolute;
+        left: 0;
+        top: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .file-input-label {
+        display: block;
+        padding: 20px;
+        background: #2a2040;
+        color: #a5d6a7;
+        border: 2px dashed #4caf50;
+        border-radius: 12px;
+        text-align: center;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .file-input-label:hover {
+        background: #352850;
+        border-color: #66bb6a;
+    }
+
+    .selected-file {
+        color: #4caf50;
+        font-weight: 600;
+        margin-top: 10px;
+    }
+
+    .upload-btn {
+        width: 100%;
+        padding: 15px;
+        background: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.3s;
+        margin-top: 20px;
+    }
+
+    .upload-btn:hover {
+        background: #66bb6a;
+        transform: translateY(-2px);
+        box-shadow: 0 0 18px rgba(76, 175, 80, 0.8);
+    }
+
+    .upload-btn:disabled {
+        background: #666;
+        cursor: not-allowed;
+    }
+
+    .instructions {
+        background: #2a2040;
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 30px;
+        border-left: 4px solid #4caf50;
+    }
+
+    .instructions h4 {
+        color: #a5d6a7;
+        margin-bottom: 15px;
+    }
+
+    .instructions ul {
+        color: #c8e6c9;
+        padding-left: 20px;
+    }
+
+    .instructions li {
+        margin-bottom: 8px;
+    }
+
+    .results {
+        margin-top: 30px;
+        padding: 20px;
+        background: #2a2040;
+        border-radius: 12px;
+    }
+
+    .success-msg {
+        color: #4caf50;
+        font-weight: 600;
+    }
+
+    .error-msg {
+        color: #f44336;
+        font-weight: 600;
+    }
+
+    .btn-back {
+        background: #6a00ff;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        border: none;
+        margin-top: 20px;
+        transition: 0.22s ease-in-out;
+    }
+
+    .btn-back:hover {
+        background: #8b2dff;
+    }
+</style>
+
+<!-- ========== BANNER ========== -->
+<div class="upload-banner">
+    <h1>📤 Upload Student Data</h1>
+    <p>Import students for Course {{ course_id }}</p>
+</div>
+
+<div class="container">
+    <div class="upload-card">
+        <h3>Upload File</h3>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            <h4>📋 Instructions:</h4>
+            <ul>
+                <li>Upload a <strong>.txt</strong> file</li>
+                <li>Each line should contain one <strong>@uwm.edu</strong> email</li>
+                <li>System will automatically extract first/last names from email</li>
+                <li>Example format:
+                    <pre style="color: #a5d6a7; margin-top: 10px;">john.doe@uwm.edu
+jane.smith@uwm.edu
+robert.johnson@uwm.edu</pre>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Upload Form -->
+        <form method="post" enctype="multipart/form-data" id="uploadForm">
+            {% csrf_token %}
+
+            <div class="file-input-wrapper">
+                <label class="file-input-label" for="fileInput">
+                    <span id="fileLabel">📁 Click to select file...</span>
+                </label>
+                <input type="file" id="fileInput" name="student_file" accept=".txt" required>
+            </div>
+
+            <div id="selectedFile" class="selected-file" style="display: none;"></div>
+
+            <button type="submit" class="upload-btn" id="uploadBtn" disabled>
+                Upload Students
+            </button>
+        </form>
+
+        <!-- Results -->
+        {% if results %}
+        <div class="results">
+            <h4>Upload Results:</h4>
+            <p class="success-msg">✅ Created: {{ results.created }}</p>
+            <p class="success-msg">🔄 Updated: {{ results.updated }}</p>
+            {% if results.errors %}
+            <p class="error-msg">❌ Errors: {{ results.errors|length }}</p>
+            <ul>
+                {% for error in results.errors %}
+                <li class="error-msg">{{ error }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Back Button -->
+        <div class="text-center">
+            <button class="btn-back"
+                    onclick="window.location.href='{% url 'instructor_student_manage' course_id=course_id %}'">
+                ← Back
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const selectedFile = document.getElementById('selectedFile');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            const fileName = this.files[0].name;
+            fileLabel.textContent = `📄 ${fileName}`;
+            selectedFile.textContent = `Selected: ${fileName}`;
+            selectedFile.style.display = 'block';
+            uploadBtn.disabled = false;
+        } else {
+            fileLabel.textContent = '📁 Click to select file...';
+            selectedFile.style.display = 'none';
+            uploadBtn.disabled = true;
+        }
+    });
+</script>
+
+{% endblock %}

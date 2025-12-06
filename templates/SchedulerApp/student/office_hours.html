@@ -1,0 +1,336 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Student Office Hours{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background: #0d0b18 !important;
+        color: #e6d7ff;
+    }
+
+    h2 {
+        color: #d8c2ff;
+        text-shadow: 0 0 12px rgba(180, 90, 255, 0.7);
+        font-weight: 700;
+        margin-bottom: 25px;
+    }
+
+    .neon-card {
+        background: rgba(20, 16, 35, 0.65);
+        backdrop-filter: blur(12px);
+        border-radius: 18px;
+        padding: 24px 28px;
+        border: 1px solid rgba(150, 70, 255, 0.25);
+        box-shadow: 0 0 35px rgba(150, 70, 255, 0.25);
+        margin-top: 18px;
+        margin-bottom: 18px;
+    }
+
+    label,
+    p,
+    .text-muted,
+    .form-text {
+        color: #e6d7ff !important;
+    }
+
+    .form-select {
+        background: rgba(26, 20, 45, 0.85);
+        border: 1px solid rgba(150, 70, 255, 0.35);
+        color: #f0e6ff;
+    }
+
+    .form-select:focus {
+        border-color: #b47dff;
+        box-shadow: 0 0 10px rgba(180, 125, 255, 0.7);
+    }
+
+    .btn-primary {
+        background: linear-gradient(90deg, #8b5dff, #612bff);
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 12px;
+        padding: 10px 22px;
+        box-shadow: 0 0 20px rgba(130, 80, 255, 0.7);
+        transition: 0.2s;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 0 26px rgba(150, 90, 255, 1);
+    }
+
+    .btn-success {
+        background: #32d77a;
+        border: none;
+        color: #0d0b18;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 6px 14px;
+        box-shadow: 0 0 12px rgba(50, 215, 122, 0.6);
+        transition: 0.2s;
+    }
+
+    .btn-success:hover {
+        background: #47f291;
+        box-shadow: 0 0 18px rgba(72, 240, 150, 0.9);
+        transform: translateY(-1px);
+    }
+
+    .btn-outline-secondary {
+        border-radius: 12px;
+        border-color: rgba(200, 200, 220, 0.6);
+        color: #e6d7ff;
+        background: transparent;
+        padding: 6px 15px;
+        font-weight: 500;
+        transition: 0.2s;
+    }
+
+    .btn-outline-secondary:hover {
+        background: rgba(230, 215, 255, 0.05);
+        box-shadow: 0 0 12px rgba(150, 150, 180, 0.6);
+    }
+
+    .alert-success {
+        background: rgba(25, 135, 84, 0.12);
+        border-color: rgba(25, 135, 84, 0.6);
+        color: #a9f5c7;
+    }
+
+    .alert-danger {
+        background: rgba(220, 53, 69, 0.12);
+        border-color: rgba(220, 53, 69, 0.6);
+        color: #ffb3c0;
+    }
+
+    .neon-divider {
+        border-color: rgba(151, 84, 255, 0.45);
+        box-shadow: 0 0 10px rgba(151, 84, 255, 0.7);
+    }
+
+    /* Table styling similar to staff, but for OH grid */
+    .office-hours-table-wrapper {
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    table.office-hours-table,
+    table.office-hours-table * {
+        background: transparent !important;
+        color: #e6d7ff !important;
+    }
+
+    .office-hours-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 6px;
+    }
+
+    .office-hours-table thead tr {
+        background: rgba(40, 32, 70, 0.9) !important;
+    }
+
+    .office-hours-table thead th {
+        padding: 10px 12px;
+        font-weight: 700;
+        border: none !important;
+        text-shadow: 0 0 8px rgba(180, 120, 255, 0.7);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    .office-hours-table tbody tr {
+        background: rgba(26, 20, 45, 0.75) !important;
+    }
+
+    .office-hours-table tbody tr:hover {
+        background: rgba(45, 35, 70, 0.9) !important;
+        box-shadow: 0 0 12px rgba(150, 70, 255, 0.4);
+    }
+
+    .office-hours-table td,
+    .office-hours-table th {
+        border-top: none !important;
+        border-bottom: none !important;
+        padding: 8px 10px !important;
+        vertical-align: top;
+    }
+
+    .office-hours-table .day-col {
+        width: 14%;
+        min-width: 140px;
+        text-align: center;
+    }
+
+    .office-hours-table .time-col {
+        width: 10%;
+        min-width: 80px;
+        white-space: nowrap;
+        font-weight: 600;
+    }
+
+    .oh-cell,
+    .oh-cell-empty {
+        min-width: 140px;
+    }
+
+    .oh-cell-empty {
+        background: rgba(15, 10, 30, 0.7);
+    }
+
+    .oh-block {
+        border-radius: 10px;
+        padding: 6px 7px;
+        font-size: 0.8rem;
+        line-height: 1.2;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        margin-bottom: 6px;
+    }
+
+    .oh-block-free {
+        background: linear-gradient(135deg, rgba(50, 215, 122, 0.12), rgba(30, 120, 80, 0.2));
+        box-shadow: 0 0 10px rgba(50, 215, 122, 0.4);
+    }
+
+    .oh-block-reserved {
+        background: rgba(80, 80, 100, 0.4);
+    }
+
+    .oh-block .badge {
+        border-radius: 999px;
+    }
+</style>
+
+<div class="container-fluid mt-3 mb-4">
+
+    <h2>Office Hours</h2>
+    <p class="text-muted">
+        Below you can see office hours for the courses you are enrolled in.
+    </p>
+
+    {% if success %}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ success }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endif %}
+    {% if error %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {{ error }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endif %}
+
+    <!-- Filters -->
+    <div class="neon-card">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="courseFilter" class="form-label">Course</label>
+                <select id="courseFilter" name="course" class="form-select">
+                    <option value="">All my courses</option>
+                    {% for c in courses %}
+                        <option value="{{ c.code }}" {% if c.code == selected_course %}selected{% endif %}>
+                            {{ c.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100 mt-1">Apply filters</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Week grid -->
+    <div class="neon-card">
+
+        <!-- Week navigation -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <a href="?week_start={{ prev_week_start }}{% if selected_course %}&course={{ selected_course }}{% endif %}"
+                   class="btn btn-outline-secondary btn-sm">
+                    &lt;
+                </a>
+                <span class="fw-semibold">
+                    Week: {{ week_label }}
+                </span>
+                <a href="?week_start={{ next_week_start }}{% if selected_course %}&course={{ selected_course }}{% endif %}"
+                   class="btn btn-outline-secondary btn-sm">
+                    &gt;
+                </a>
+            </div>
+        </div>
+
+        <hr class="neon-divider">
+
+        {% if rows %}
+            <div class="office-hours-table-wrapper">
+                <table class="table office-hours-table align-middle">
+                    <thead>
+                        <tr>
+                            <th class="time-col">Time</th>
+                            {% for d in days %}
+                                <th class="day-col">{{ d.label }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <th class="time-col align-middle">
+                                {{ row.time }}
+                            </th>
+                            {% for cell in row.cells %}
+                                {% if cell.entries %}
+                                    <td class="oh-cell">
+                                        {% for e in cell.entries %}
+                                            <div class="oh-block {% if e.is_reserved %}oh-block-reserved{% else %}oh-block-free{% endif %}">
+                                                <div class="fw-semibold small">
+                                                    {{ e.staff_name }}
+                                                </div>
+                                                <div class="small text-muted">
+                                                    {{ e.location }}
+                                                </div>
+                                                <div class="small">
+                                                    Courses: {{ e.courses|join:", " }}
+                                                </div>
+
+                                                {% if e.is_reserved %}
+                                                    <span class="badge bg-secondary mt-1">Reserved</span>
+                                                {% else %}
+                                                    <form method="get"
+                                                          action="{% url 'create_reservation' e.office_hour_id %}"
+                                                          class="mt-2">
+                                                        <input type="hidden" name="start" value="{{ e.start_time_str }}">
+                                                        <input type="hidden" name="week_start" value="{{ week_start }}">
+                                                        <input type="hidden" name="day" value="{{ cell.day_code }}">
+                                                        <button type="submit" class="btn btn-success btn-sm">
+                                                            Reserve
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    </td>
+                                {% else %}
+                                    <td class="oh-cell-empty"></td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">
+                No approved office hours found for your courses.
+            </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

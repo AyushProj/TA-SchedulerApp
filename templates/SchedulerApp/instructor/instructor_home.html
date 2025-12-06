@@ -6,128 +6,131 @@
 
 <style>
     body {
-        background: #08070f !important;
+        background-color: #0d0b18 !important;
     }
 
-    .dashboard-header {
+    .instructor-banner {
         background: linear-gradient(135deg, #5a0bdc, #7b2ff7);
         padding: 40px;
-        border-radius: 20px;
-        color: #f8e9ff;
-        text-align: center;
-        margin-bottom: 50px;
-        box-shadow: 0 0 40px rgba(150, 70, 255, 0.7);
-        text-shadow: 0 0 20px rgba(255, 255, 255, 0.7);
-        font-size: 36px;
-        font-weight: 700;
-    }
-
-    .action-card {
-        background: #0e0d17;
-        border-radius: 20px;
-        padding: 30px;
-        text-align: center;
-        border: 1px solid rgba(150, 70, 255, 0.45);
+        border-radius: 18px;
+        margin-bottom: 35px;
         box-shadow: 0 0 25px rgba(150, 70, 255, 0.4);
-        transition: 0.3s ease-in-out;
     }
 
-    .action-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 0 35px rgba(180, 90, 255, 0.8);
-    }
-
-    .action-card h3 {
-        color: #e9d4ff;
-        font-size: 28px;
+    .instructor-banner h1 {
+        color: #f3e9ff;
+        text-shadow: 0 0 18px rgba(200, 120, 255, 0.7);
         font-weight: 700;
-        text-shadow: 0 0 10px rgba(180, 90, 255, 1);
+    }
+
+    .course-section {
+        margin-top: 40px;
+    }
+
+    .course-section h2 {
+        color: #a5d6a7;
+        text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        margin-bottom: 20px;
+    }
+
+    .course-card {
+        background: #1a152a;
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 20px;
+        border: 1px solid rgba(155, 80, 255, 0.3);
+        box-shadow: 0 0 12px rgba(120, 50, 200, 0.3);
+        transition: 0.25s ease-in-out;
+    }
+
+    .course-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0 20px rgba(150, 70, 255, 0.7);
+    }
+
+    .course-card h3 {
+        color: #e7d9ff;
+        margin-bottom: 10px;
+    }
+
+    .course-card p {
+        color: #c8e6c9;
         margin-bottom: 15px;
     }
 
     .action-btn {
-        margin-top: 25px;
-        padding: 15px;
-        font-size: 20px;
+        padding: 12px 25px;
+        border-radius: 10px;
+        font-size: 1rem;
         font-weight: 600;
-        border-radius: 12px;
-        width: 100%;
-        color: white;
         border: none;
-        transition: 0.25s;
+        margin-right: 10px;
+        margin-bottom: 10px;
+        transition: 0.22s ease-in-out;
+        cursor: pointer;
     }
 
-    .btn-ta { background: #8b2dff; }
-    .btn-ta:hover { background: #a05cff; box-shadow: 0 0 18px #a05cff; }
+    .btn-students { background: #4caf50; color: white; }
+    .btn-students:hover { background: #66bb6a; box-shadow: 0 0 15px rgba(76, 175, 80, 0.8); }
 
-    .btn-oh { background: #ff2f82; }
-    .btn-oh:hover { background: #ff5aa0; box-shadow: 0 0 18px #ff5aa0; }
+    .btn-oh { background: #6a00ff; color: white; }
+    .btn-oh:hover { background: #8b2dff; box-shadow: 0 0 15px rgba(106, 0, 255, 0.8); }
 
-    .btn-report { background: #2196f3; }
-    .btn-report:hover { background: #4aaefc; box-shadow: 0 0 18px #4aaefc; }
+    .btn-report { background: #ff9800; color: white; }
+    .btn-report:hover { background: #ffb74d; box-shadow: 0 0 15px rgba(255, 152, 0, 0.8); }
 
-    .btn-student { background: #ff9800; }
-    .btn-student:hover { background: #ffb74d; box-shadow: 0 0 18px #ffb74d; }
 </style>
 
-<div class="dashboard-header" style="text-align: left;">
-    Welcome, {{ user.first_name }} — Instructor Dashboard
+<div class="instructor-banner">
+    <h1>Welcome, {{ user.first_name }} — Instructor Dashboard</h1>
 </div>
 
-<div class="row justify-content-center g-5">
+<div class="container">
+    <!-- My Courses Section -->
+    <div class="course-section">
+        <h2>📚 My Courses</h2>
 
-    <!-- All TAs -->
-    <div class="col-md-4">
-        <div class="action-card">
-            <h3>All TAs</h3>
-            <a href="{% url 'instructor_home' %}">
-                <button class="action-btn btn-ta">View</button>
-            </a>
-        </div>
+        {% if courses %}
+            {% for course in courses %}
+            <div class="course-card">
+                <h3>{{ course.name }} ({{ course.section }})</h3>
+                <p>Course Code: {{ course.code }}</p>
+
+                <button class="action-btn btn-students"
+                        onclick="window.location.href='{% url 'instructor_student_manage' course_id=course.code %}'">
+                    👥 Manage Students
+                </button>
+
+                <button class="action-btn btn-oh"
+                        onclick="window.location.href='{% url 'instructor_office_hours' course_id=course.code %}'">
+                    🕐 Office Hours
+                </button>
+
+                <button class="action-btn btn-report"
+                        onclick="window.location.href='{% url 'instructor_report_tardy' %}'">
+                    📊 Reports
+                </button>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color: #c8e6c9;">No courses assigned yet.</p>
+        {% endif %}
     </div>
 
-    <!-- Approve Office Hours -->
-    <div class="col-md-4">
-        <div class="action-card">
-            <h3>Approve Office Hours</h3>
-            <a href="{% url 'instructor_office_hours' course_id=1 %}">
-                <button class="action-btn btn-oh">Open</button>
-            </a>
-        </div>
+    <!-- Quick Actions -->
+    <div class="course-section">
+        <h2>⚡ Quick Actions</h2>
+
+        <button class="action-btn btn-report"
+                onclick="window.location.href='{% url 'instructor_upcoming_reservations' %}'">
+            📅 View All Reservations
+        </button>
+
+        <button class="action-btn btn-report"
+                onclick="window.location.href='{% url 'instructor_report_create' %}'">
+            ✏️ Create Report
+        </button>
     </div>
-
-    <!-- Tardy/No Show Report -->
-    <div class="col-md-4">
-        <div class="action-card">
-            <h3>Tardy/No Show Report</h3>
-            <a href="{% url 'instructor_report_tardy' %}">
-                <button class="action-btn btn-report">View</button>
-            </a>
-        </div>
-    </div>
-
-    <!-- Upload Student Data -->
-    <div class="col-md-4">
-        <div class="action-card">
-            <h3>Upload Student Data</h3>
-            <a href="{% url 'instructor_student_create' course_id=1 %}">
-                <button class="action-btn btn-student">Upload</button>
-            </a>
-        </div>
-    </div>
-
-    <!-- Edit Student Data -->
-    <!-- Edit Student Data -->
-    <div class="col-md-4">
-        <div class="action-card">
-            <h3>Edit Student Data</h3>
-            <a href="{% url 'instructor_student' %}">
-                <button class="action-btn btn-student">Edit</button>
-            </a>
-        </div>
-    </div>
-
-
 </div>
 
 {% endblock %}

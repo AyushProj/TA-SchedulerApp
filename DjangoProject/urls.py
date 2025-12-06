@@ -105,6 +105,17 @@ path(
         views.InstructorStudentEditView.as_view(),
         name="instructor_student_edit"
     ),
+# Instructor Student Management
+    path(
+        "instructor/courses/<int:course_id>/students/manage/",
+        views.InstructorStudentManageView.as_view(),
+        name="instructor_student_manage"
+    ),
+    path(
+        "instructor/courses/<int:course_id>/students/upload/",
+        views.InstructorStudentUploadView.as_view(),
+        name="instructor_student_upload"
+    ),
 
     path("instructor/reports/tardy/", views.InstructorReportTardyView.as_view(), name="instructor_report_tardy"),
     path("instructor/reports/noshow/", views.InstructorReportNoShowView.as_view(), name="instructor_report_noshow"),
@@ -135,10 +146,20 @@ path(
 
     # STUDENT
     path("student/", views.StudentHomeView.as_view(), name="student_home"),
-    path("student/office_hour/", views.StudentOfficeHourView.as_view(), name="student_office_hour"),
-    path("student/upcoming_reservation/", views.StudentUpcomingReservationView.as_view(), name="student_upcoming_reservation"),
-    path('setup/', views.SetupView.as_view(), name='setup'),
-
+    path("student/office_hours/", views.StudentOfficeHourView.as_view(), name="student_office_hours"),
+    path(
+        "student/reservations/",
+        views.StudentUpcomingReservationView.as_view(),
+        name="student_upcoming_reservation",
+    ),
+    path(
+        "student/reservations/<int:reservation_id>/cancel/",
+        views.CancelReservationView.as_view(),
+        name="cancel_reservation",
+    ),
+    path("student/office_hours/reserve/<int:office_hour_id>/",
+         views.CreateReservationView.as_view(),
+         name="create_reservation"),
     # ReservationModel create + cancel
     path(
         "reservation/create/<int:office_hour_id>/",
