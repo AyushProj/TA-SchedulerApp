@@ -1,0 +1,207 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Complete Your Profile{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background-color: #0d0b18 !important;
+    }
+
+    /* ===== Setup Container ===== */
+    .setup-container {
+        max-width: 600px;
+        margin: 80px auto;
+        padding: 0 20px;
+    }
+
+    /* ===== Banner ===== */
+    .setup-banner {
+        background: linear-gradient(135deg, #5c00b8, #260040);
+        padding: 40px;
+        border-radius: 18px;
+        margin-bottom: 35px;
+        box-shadow: 0 0 25px rgba(163, 75, 255, 0.4);
+        animation: setupPulseGlow 3s ease-in-out infinite alternate;
+        text-align: center;
+    }
+
+    .setup-banner h1 {
+        color: #f3e9ff;
+        text-shadow: 0 0 18px rgba(200, 120, 255, 0.7);
+        font-weight: 700;
+        font-size: 2rem;
+    }
+
+    .setup-banner p {
+        color: #c7aaff;
+        margin-top: 10px;
+        font-size: 1.1rem;
+    }
+
+    @keyframes setupPulseGlow {
+        from { box-shadow: 0 0 25px rgba(163, 75, 255, 0.4); }
+        to   { box-shadow: 0 0 40px rgba(163, 75, 255, 0.8); }
+    }
+
+    /* ===== Form Card ===== */
+    .setup-card {
+        background: #1a152a;
+        border-radius: 16px;
+        padding: 40px;
+        color: #e7d9ff;
+        box-shadow: 0 0 15px rgba(120, 50, 200, 0.4);
+        border: 1px solid rgba(155, 80, 255, 0.3);
+    }
+
+    /* ===== Form Elements ===== */
+    .form-label {
+        color: #c7aaff;
+        font-weight: 600;
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+        letter-spacing: 0.3px;
+    }
+
+    .form-control {
+        background: #0d0b18;
+        border: 2px solid rgba(155, 80, 255, 0.3);
+        border-radius: 10px;
+        padding: 14px;
+        color: #f3e9ff;
+        font-size: 1rem;
+        transition: 0.3s ease;
+    }
+
+    .form-control:focus {
+        background: #1a152a;
+        border-color: #6a00ff;
+        box-shadow: 0 0 15px rgba(106, 0, 255, 0.5);
+        color: #f3e9ff;
+        outline: none;
+    }
+
+    .form-control::placeholder {
+        color: #7a6b99;
+    }
+
+    /* ===== Error Messages ===== */
+    .error-message {
+        background: rgba(255, 0, 119, 0.15);
+        border: 1px solid #ff0077;
+        border-radius: 10px;
+        padding: 12px 18px;
+        color: #ff6bb5;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+        box-shadow: 0 0 10px rgba(255, 0, 119, 0.3);
+    }
+
+    .field-error {
+        color: #ff6bb5;
+        font-size: 0.85rem;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .form-control.is-invalid {
+        border-color: #ff0077;
+    }
+
+    /* ===== Submit Button ===== */
+    .setup-submit-btn {
+        width: 100%;
+        padding: 18px;
+        border-radius: 14px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border: none;
+        letter-spacing: 0.5px;
+        margin-top: 25px;
+        transition: 0.22s ease-in-out;
+        background: linear-gradient(135deg, #6a00ff, #ff0077);
+        color: white;
+        box-shadow: 0 0 15px rgba(150, 70, 255, 0.4);
+        cursor: pointer;
+    }
+
+    .setup-submit-btn:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 0 25px rgba(180, 90, 255, 0.8);
+    }
+
+    /* ===== Icon Styling ===== */
+    .welcome-icon {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    @keyframes floatIcon {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+</style>
+
+<div class="setup-container">
+    <!-- ========== BANNER ========== -->
+    <div class="setup-banner">
+        <div class="welcome-icon">👋</div>
+        <h1>Welcome to the Scheduler!</h1>
+        <p>Let's get you set up. Please tell us your name.</p>
+    </div>
+
+    <!-- ========== FORM CARD ========== -->
+    <div class="setup-card">
+        <form method="post">
+            {% csrf_token %}
+
+            <!-- General Error Message -->
+            {% if errors %}
+            <div class="error-message">
+                Please correct the errors below.
+            </div>
+            {% endif %}
+
+            <!-- First Name -->
+            <div class="mb-4">
+                <label for="first_name" class="form-label">First Name</label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.first_name %}is-invalid{% endif %}"
+                    id="first_name"
+                    name="first_name"
+                    placeholder="Enter your first name"
+                    value="{{ old.first_name|default:'' }}"
+                    required>
+                {% if errors.first_name %}
+                    <span class="field-error">{{ errors.first_name }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Last Name -->
+            <div class="mb-4">
+                <label for="last_name" class="form-label">Last Name</label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.last_name %}is-invalid{% endif %}"
+                    id="last_name"
+                    name="last_name"
+                    placeholder="Enter your last name"
+                    value="{{ old.last_name|default:'' }}"
+                    required>
+                {% if errors.last_name %}
+                    <span class="field-error">{{ errors.last_name }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="setup-submit-btn">
+                Complete Setup ✨
+            </button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
