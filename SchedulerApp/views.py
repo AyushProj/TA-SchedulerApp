@@ -1531,7 +1531,7 @@ class StudentUpcomingReservationView(View):
             .filter(
                 student_id=user.id,
                 status=ReservationStatus.RESERVED,
-                start_time__gte=now,          # 👈 hide Dec 2 when today is Dec 5
+                start_time__gte=now,
             )
             .select_related("office_hour", "office_hour__staff_id")
             .prefetch_related("office_hour__course_assignments__course")
@@ -1886,10 +1886,10 @@ class CreateReservationView(View):
         # create reservation
         selected_course = CourseModel.objects.get(code=course_code)
 
-        ReservationModel.objects.create(
-            student=user,
-            office_hour=oh,
-            course=selected_course,
+        Reservation.create_reservation(
+            student_id=user.id,
+            office_hour_id=oh.office_hour_id,
+            course_id=selected_course.code,
             start_time=start_dt,
             end_time=end_dt,
             status=ReservationStatus.RESERVED,
