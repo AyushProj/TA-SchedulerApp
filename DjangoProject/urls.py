@@ -105,6 +105,17 @@ path(
         views.InstructorStudentEditView.as_view(),
         name="instructor_student_edit"
     ),
+# Instructor Student Management
+    path(
+        "instructor/courses/<int:course_id>/students/manage/",
+        views.InstructorStudentManageView.as_view(),
+        name="instructor_student_manage"
+    ),
+    path(
+        "instructor/courses/<int:course_id>/students/upload/",
+        views.InstructorStudentUploadView.as_view(),
+        name="instructor_student_upload"
+    ),
 
     path("instructor/reports/tardy/", views.InstructorReportTardyView.as_view(), name="instructor_report_tardy"),
     path("instructor/reports/noshow/", views.InstructorReportNoShowView.as_view(), name="instructor_report_noshow"),
