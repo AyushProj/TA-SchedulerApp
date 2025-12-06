@@ -149,7 +149,7 @@
     <div class="setup-banner">
         <div class="welcome-icon">👋</div>
         <h1>Welcome to the Scheduler!</h1>
-        <p>Let's get you set up. Please tell us your name.</p>
+        <p>Let's get you set up. Please complete your profile.</p>
     </div>
 
     <!-- ========== FORM CARD ========== -->
@@ -193,6 +193,36 @@
                     required>
                 {% if errors.last_name %}
                     <span class="field-error">{{ errors.last_name }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Password -->
+            <div class="mb-4">
+                <label for="password" class="form-label">New Password</label>
+                <input
+                    type="password"
+                    class="form-control {% if errors.password %}is-invalid{% endif %}"
+                    id="password"
+                    name="password"
+                    placeholder="Create a new password"
+                    required>
+                {% if errors.password %}
+                    <span class="field-error">{{ errors.password }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="mb-4">
+                <label for="confirm_password" class="form-label">Confirm Password</label>
+                <input
+                    type="password"
+                    class="form-control {% if errors.confirm_password %}is-invalid{% endif %}"
+                    id="confirm_password"
+                    name="confirm_password"
+                    placeholder="Re-enter your password"
+                    required>
+                {% if errors.confirm_password %}
+                    <span class="field-error">{{ errors.confirm_password }}</span>
                 {% endif %}
             </div>
 

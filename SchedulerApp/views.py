@@ -1607,12 +1607,20 @@ class SetupView(View):
 
         first = request.POST.get("first_name", "").strip()
         last = request.POST.get("last_name", "").strip()
+        password = request.POST.get("password", "").strip()
+        confirm_password = request.POST.get("confirm_password", "").strip()
 
         errors = {}
         if not first:
             errors["first_name"] = "First name is required."
         if not last:
             errors["last_name"] = "Last name is required."
+        if not password:
+            errors["password"] = "Password is required."
+        if not confirm_password:
+            errors["confirm_password"] = "Please confirm your password."
+        if password and confirm_password and password != confirm_password:
+            errors["confirm_password"] = "Passwords do not match."
 
         if errors:
             return render(
@@ -1628,6 +1636,7 @@ class SetupView(View):
         # Save the name
         user.first_name = first
         user.last_name = last
+        user.password = password
         user.save()
 
         # Redirect to home
