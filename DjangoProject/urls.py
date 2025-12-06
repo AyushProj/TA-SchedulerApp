@@ -137,7 +137,7 @@ path(
     path("student/", views.StudentHomeView.as_view(), name="student_home"),
     path("student/office_hour/", views.StudentOfficeHourView.as_view(), name="student_office_hour"),
     path("student/upcoming_reservation/", views.StudentUpcomingReservationView.as_view(), name="student_upcoming_reservation"),
-    path('student/setup/', views.SetupView.as_view(), name='setup'),
+    path('setup/', views.SetupView.as_view(), name='setup'),
 
     # ReservationModel create + cancel
     path(

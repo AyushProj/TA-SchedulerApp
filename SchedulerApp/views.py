@@ -131,7 +131,7 @@ class SetupView(View):
 
         return render(
             request,
-            "SchedulerApp/student/setup.html",
+            "SchedulerApp/setup.html",
             {"user": user},
         )
 
