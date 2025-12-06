@@ -139,6 +139,12 @@ class ReservationModel(models.Model):
         related_name="reservations"
     )
 
+    course = models.ForeignKey(
+        CourseModel,
+        on_delete=models.CASCADE,
+        related_name="reservations"
+    )
+
     start_time = models.DateTimeField()
     end_time = models.DateTimeField()
 
@@ -150,7 +156,10 @@ class ReservationModel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.student.first_name} {self.student.last_name} - {self.office_hour}"
+        return (
+            f"{self.student.first_name} {self.student.last_name} - "
+            f"{self.office_hour} - {self.course.code}"
+        )
 
 class StaffAssignmentModel(models.Model):
     id = models.AutoField(primary_key=True)

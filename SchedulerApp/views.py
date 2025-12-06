@@ -3,6 +3,10 @@ from django.views import View
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
+from django.urls import reverse
+
+import datetime
+from collections import defaultdict
 
 from classes.Admin import Administrator
 from classes.TA import TA
@@ -10,14 +14,17 @@ from classes.Instructor import Instructor
 from classes.Course import Course
 from classes.User import User
 from classes.Office_hours import Office_hours
+from classes.Reservation import Reservation
 
 from SchedulerApp.models import (
     UserModel,
     UserRole,
     CourseModel,
     ReservationModel,
+    ReservationStatus,
     OfficeHourModel,
     StaffAssignmentModel,
+
 )
 
 
@@ -55,6 +62,7 @@ class SchedulerHomeView(View):
 
         # default: treat as student
         return redirect("student_home")
+
 
 # =============================================================================
 # ADMIN — STAFF MANAGEMENT
@@ -723,9 +731,11 @@ class AdminOfficeHoursView(View):
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
-            return HttpResponseForbidden("Only admins can perform this action.")
+            return HttpResponseForbidden("Only admins can view this page.")
 
-        return HttpResponse("Office hours placeholder")
+        base_qs = OfficeHourModel.objects.all()
+        context = build_office_hours_week_context(user, request, base_queryset=base_qs)
+        return render(request, "SchedulerApp/view_office_hours.html", context)
 
 
 # =============================================================================
@@ -791,7 +801,7 @@ class TAProposeOfficeHoursView(View):
         return render(
             request,
             "SchedulerApp/ta/propose_office_hour.html",
-            {"user": user, "courses": courses}
+            {"user": user, "courses": courses, "errors": {}, "old": {}}
         )
 
     def post(self, request):
@@ -831,12 +841,20 @@ class TAProposeOfficeHoursView(View):
             errors["software"] = "Please choose a software."
 
         import datetime
+        start = end = None
         if start_time and end_time and "start_time" not in errors and "end_time" not in errors:
             try:
                 start = datetime.datetime.strptime(start_time, "%H:%M").time()
                 end = datetime.datetime.strptime(end_time, "%H:%M").time()
-                if end <= start:
+
+                # ---- NEW: enforce 15-minute increments ----
+                if (start.minute % 15 != 0) or (end.minute % 15 != 0):
+                    errors["start_time"] = "Times must be in 15-minute increments (00, 15, 30, 45)."
+                    errors["end_time"] = "Times must be in 15-minute increments (00, 15, 30, 45)."
+
+                elif end <= start:
                     errors["end_time"] = "End time must be later than start time."
+
             except ValueError:
                 errors["start_time"] = "Invalid time format."
                 errors["end_time"] = "Invalid time format."
@@ -853,9 +871,10 @@ class TAProposeOfficeHoursView(View):
                 },
             )
 
+        # Validate course IDs exist
         for course_id in course_ids:
             try:
-                course = CourseModel.objects.get(code=course_id)
+                CourseModel.objects.get(code=course_id)
             except CourseModel.DoesNotExist:
                 errors["course_id"] = "Invalid course."
                 return render(
@@ -889,23 +908,25 @@ class TAProposeOfficeHoursView(View):
                 "user": user,
                 "courses": courses,
                 "success": f"Office Hour submitted successfully! (ID: {office_hour_id})",
+                "errors": {},
+                "old": {},
             },
         )
 
 
 class TAUpcomingReservationsView(View):
     def get(self, request):
-        # Logged-in user from session
+
         user = User.get_by_id(request.session.get("user_id"))
 
-        # Only TAs can see this page
+
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can view this page.")
 
         now = timezone.now()
 
         # Upcoming reservations:
-        #   - For this ta
+        #   - For this TA
         #   - status == "Reserved"
         #   - start_time in the future
         #   - ordered by start_time
@@ -913,10 +934,11 @@ class TAUpcomingReservationsView(View):
             ReservationModel.objects
             .filter(
                 office_hour__staff_id=user.id,
-                status="Reserved",  # <-- status field on Reservation model
+                status="Reserved",
                 start_time__gte=now,
             )
             .select_related("office_hour", "student")
+            .prefetch_related("office_hour__courses")  # use the M2M
             .order_by("start_time")
         )
 
@@ -924,15 +946,16 @@ class TAUpcomingReservationsView(View):
         for r in reservations_qs:
             oh = r.office_hour
 
-            # try to resolve course info (office_hour.course_id -> CourseModel.code)
-            course = CourseModel.objects.filter(code=oh.course_id).first()
+            # Get courses via the many-to-many relation
+            courses = list(oh.courses.all())
+            primary_course = courses[0] if courses else None
 
             reservation_rows.append({
                 "id": r.id,
                 "student_name": f"{r.student.first_name} {r.student.last_name}",
                 "student_email": r.student.email,
-                "course_code": course.code if course else oh.course_id,
-                "course_name": course.name if course else "",
+                "course_code": primary_course.code if primary_course else "",
+                "course_name": primary_course.name if primary_course else "",
                 "day_of_week": oh.day_of_week,
                 "location": oh.location,
                 "start": r.start_time,
@@ -947,6 +970,7 @@ class TAUpcomingReservationsView(View):
                 "user": user,
             },
         )
+
 class TARecordAttendanceView(View):
     def post(self, request):
         email = request.POST.get("email", "")
@@ -975,8 +999,15 @@ class TARecordAttendanceView(View):
 
 
 class InstructorOfficeHoursView(View):
-    def get(self, request, course_id):
-        return HttpResponse("Instructor office hours list")
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can view this page.")
+
+        # Base: only OH for this instructor (they can still filter further)
+        base_qs = OfficeHourModel.objects.filter(staff_id=user.id)
+        context = build_office_hours_week_context(user, request, base_queryset=base_qs)
+        return render(request, "SchedulerApp/view_office_hours.html", context)
 
 
 class InstructorOfficeHoursCreateView(View):
@@ -1450,30 +1481,920 @@ class InstructorAvailabilityView(View):
 
 class StudentHomeView(View):
     def get(self, request):
-        return HttpResponse("Student home")
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user:
+            return redirect("login")
+
+        # If you have a dedicated student role, enforce it:
+        if user.role != UserRole.STUDENT:
+            return HttpResponseForbidden("Only students can access this page.")
+
+        return render(request, "SchedulerApp/student/home.html", {"user": user})
 
 
 class StudentOfficeHourView(View):
     def get(self, request):
-        return HttpResponse("Student office hour view")
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user:
+            return redirect("login")
+
+        if user.role != UserRole.STUDENT:
+            return HttpResponseForbidden("Only students can access this page.")
+
+        context = build_student_office_hours_week_context(user, request)
+        # Optional success / error messages via query params
+        context["success"] = request.GET.get("success", "")
+        context["error"] = request.GET.get("error", "")
+        return render(request, "SchedulerApp/student/office_hours.html", context)
 
 
 class StudentUpcomingReservationView(View):
-    def get(self, request):
-        return HttpResponse("Student upcoming reservations")
+    """
+    Shows the student's upcoming reservations ("My Reservations" page).
+    Only reservations with start_time >= now and status = Reserved are shown.
+    """
 
+    def get(self, request):
+        # Get logged-in domain user
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user:
+            return redirect("login")
+
+        if user.role != UserRole.STUDENT:
+            return HttpResponseForbidden("Only students can view reservations.")
+
+        now = timezone.now()
+
+        # Only FUTURE reservations that are still reserved
+        reservations_qs = (
+            ReservationModel.objects
+            .filter(
+                student_id=user.id,
+                status=ReservationStatus.RESERVED,
+                start_time__gte=now,          # 👈 hide Dec 2 when today is Dec 5
+            )
+            .select_related("office_hour", "office_hour__staff_id")
+            .prefetch_related("office_hour__course_assignments__course")
+            .order_by("start_time")
+        )
+
+        reservations = []
+        for res in reservations_qs:
+            oh = res.office_hour
+            staff = oh.staff_id
+
+            # All courses linked to this office hour (often just one)
+            courses = [ca.course for ca in oh.course_assignments.all()]
+            if courses:
+                course_label = ", ".join(
+                    f"{c.code} - {c.name} ({c.section})"
+                    for c in courses
+                )
+            else:
+                course_label = "No course assigned"
+
+            # can cancel only if more than 24 hours before start
+            can_cancel = (res.start_time - now).total_seconds() > 24 * 3600
+
+            reservations.append({
+                "id": res.id,
+                "course_label": course_label,
+                "staff_name": f"{staff.first_name} {staff.last_name}",
+                "staff_email": staff.email,
+                "start": res.start_time,
+                "end": res.end_time,
+                "location": oh.location,
+                "can_cancel": can_cancel,
+            })
+
+        context = {
+            "user": user,
+            "reservations": reservations,
+            "success": request.GET.get("success", ""),
+            "error": request.GET.get("error", ""),
+        }
+        return render(request, "SchedulerApp/student/my_reservations.html", context)
 
 # =============================================================================
 # RESERVATIONS
 # =============================================================================
 
 class CreateReservationView(View):
+    """
+    Student creates a reservation (15–60 minutes) for a specific office hour
+    and start slot.
+
+    GET  -> show confirmation + course selection (if multiple courses)
+    POST -> validate and create reservation, then redirect back to student OH grid
+    """
+
+    def _compute_appointment_date(self, oh, week_start_str, day_code):
+        """
+        Use the week_start + day_code from the request to get the actual
+        calendar date of the reservation.
+        """
+        # base week_start (Monday)
+        if week_start_str:
+            try:
+                week_start = datetime.datetime.strptime(
+                    week_start_str, "%Y-%m-%d"
+                ).date()
+            except ValueError:
+                today = timezone.localdate()
+                week_start = today - datetime.timedelta(days=today.weekday())
+        else:
+            today = timezone.localdate()
+            week_start = today - datetime.timedelta(days=today.weekday())
+
+        # if day_code missing, derive from office hour day_of_week
+        day_code_map = {
+            "Monday": "M",
+            "Tuesday": "T",
+            "Wednesday": "W",
+            "Thursday": "R",
+            "Friday": "F",
+        }
+        offset_map = {"M": 0, "T": 1, "W": 2, "R": 3, "F": 4}
+
+        if day_code not in offset_map:
+            oh_code = day_code_map.get(oh.day_of_week)
+            if oh_code in offset_map:
+                day_code = oh_code
+            else:
+                day_code = "M"
+
+        appointment_date = week_start + datetime.timedelta(days=offset_map[day_code])
+        return appointment_date, week_start.isoformat(), day_code
+
+    # ------------------------------------------------------------------ GET
     def get(self, request, office_hour_id):
-        return HttpResponse("ReservationModel created")
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.STUDENT:
+            return HttpResponseForbidden("Only students can make reservations.")
+
+        oh = get_object_or_404(OfficeHourModel, pk=office_hour_id)
+
+        start_str = (request.GET.get("start") or "").strip()
+        week_start_str = (request.GET.get("week_start") or "").strip()
+        day_code = (request.GET.get("day") or "").strip()
+
+        # compute actual appointment date for this reservation
+        appointment_date, week_start_iso, day_code = self._compute_appointment_date(
+            oh, week_start_str, day_code
+        )
+
+        # parse start time
+        try:
+            start_clock = datetime.datetime.strptime(start_str, "%H:%M").time()
+        except ValueError:
+            return HttpResponse("Invalid start time.", status=400)
+
+        # Courses this student is enrolled in
+        student_course_codes = set(
+            CourseModel.objects
+            .filter(students__id=user.id)
+            .values_list("code", flat=True)
+        )
+
+        assigned_courses = []
+        for ca in oh.course_assignments.all():
+            if ca.course.code in student_course_codes:
+                assigned_courses.append(ca.course)
+
+        if not assigned_courses:
+            return HttpResponseForbidden(
+                "You are not enrolled in any course for this office hour."
+            )
+
+        # --- Per-course limit: 1 active reservation per course ---
+        now = timezone.now()
+
+        my_res_qs = (
+            ReservationModel.objects
+            .filter(
+                student_id=user.id,
+                status=ReservationStatus.RESERVED,
+                start_time__gte=now,  # Only upcoming matter
+            )
+        )
+
+        my_reserved_course_codes = set()
+        for r in my_res_qs:
+            for x in r.office_hour.course_assignments.all():
+                my_reserved_course_codes.add(x.course.code)
+
+        # Build list of choices for template
+        course_choices = []
+        for c in assigned_courses:
+            course_choices.append(
+                {
+                    "id": c.code,
+                    "label": f"{c.code} - {c.name} ({c.section})",
+                    "disabled": c.code in my_reserved_course_codes,
+                }
+            )
+
+        duration_options = [
+            {"value": 15, "label": "15 minutes"},
+            {"value": 30, "label": "30 minutes"},
+            {"value": 45, "label": "45 minutes"},
+            {"value": 60, "label": "60 minutes"},
+        ]
+
+        context = {
+            "office_hour": oh,
+            "start_time_str": start_str,
+            "courses": course_choices,
+            "duration_options": duration_options,
+            "selected_course_id": "",
+            "selected_duration": "",
+            "already_reserved_course_codes": my_reserved_course_codes,
+            "error": "",
+            "appointment_date": appointment_date,
+            "week_start": week_start_iso,
+            "day_code": day_code,
+        }
+        return render(request, "SchedulerApp/student/reservation_confirm.html", context)
+
+    # ------------------------------------------------------------------ POST
+    def post(self, request, office_hour_id):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.STUDENT:
+            return HttpResponseForbidden("Only students can make reservations.")
+
+        oh = get_object_or_404(OfficeHourModel, pk=office_hour_id)
+
+        start_str = (request.POST.get("start_time") or "").strip()
+        course_id_str = (request.POST.get("course_id") or "").strip()
+        duration_str = (request.POST.get("duration") or "").strip()
+        week_start_str = (request.POST.get("week_start") or "").strip()
+        day_code = (request.POST.get("day") or "").strip()
+
+        # actual appointment date
+        appointment_date, week_start_iso, day_code = self._compute_appointment_date(
+            oh, week_start_str, day_code
+        )
+
+        duration_options = [
+            {"value": 15, "label": "15 minutes"},
+            {"value": 30, "label": "30 minutes"},
+            {"value": 45, "label": "45 minutes"},
+            {"value": 60, "label": "60 minutes"},
+        ]
+
+        def render_with_error(msg):
+            # rebuild course list the same way as GET, but with error
+            student_course_codes = set(
+                CourseModel.objects
+                .filter(students__id=user.id)
+                .values_list("code", flat=True)
+            )
+
+            assigned_courses_inner = []
+            for ca in oh.course_assignments.all():
+                if ca.course.code in student_course_codes:
+                    assigned_courses_inner.append(ca.course)
+
+            now = timezone.now()
+
+            my_res_qs_inner = (
+                ReservationModel.objects
+                .filter(
+                    student_id=user.id,
+                    status=ReservationStatus.RESERVED,
+                    start_time__gte=now,
+                )
+            )
+
+            my_reserved_course_codes_inner = set()
+            for r in my_res_qs_inner:
+                for x in r.office_hour.course_assignments.all():
+                    my_reserved_course_codes_inner.add(x.course.code)
+
+            course_choices_inner = []
+            for c in assigned_courses_inner:
+                course_choices_inner.append(
+                    {
+                        "id": c.code,
+                        "label": f"{c.code} - {c.name} ({c.section})",
+                        "disabled": c.code in my_reserved_course_codes_inner,
+                    }
+                )
+
+            ctx = {
+                "office_hour": oh,
+                "start_time_str": start_str,
+                "courses": course_choices_inner,
+                "duration_options": duration_options,
+                "selected_course_id": course_id_str,
+                "selected_duration": duration_str,
+                "already_reserved_course_codes": my_reserved_course_codes_inner,
+                "error": msg,
+                "appointment_date": appointment_date,
+                "week_start": week_start_iso,
+                "day_code": day_code,
+            }
+            return render(
+                request, "SchedulerApp/student/reservation_confirm.html", ctx
+            )
+
+        # validate time
+        try:
+            start_clock = datetime.datetime.strptime(start_str, "%H:%M").time()
+        except ValueError:
+            return render_with_error("Invalid start time.")
+
+        # validate duration
+        try:
+            duration_minutes = int(duration_str)
+        except ValueError:
+            return render_with_error("Please choose a duration.")
+        if duration_minutes not in (15, 30, 45, 60):
+            return render_with_error("Invalid duration selected.")
+
+        # validate course
+        if not course_id_str:
+            return render_with_error("Please select a course.")
+        course_code = course_id_str
+
+        # course must be a course for this OH AND the student must be enrolled
+        student_is_enrolled = CourseModel.objects.filter(
+            code=course_code,
+            students__id=user.id,
+        ).exists()
+        is_linked_to_oh = oh.course_assignments.filter(
+            course__code=course_code
+        ).exists()
+        if not (student_is_enrolled and is_linked_to_oh):
+            return render_with_error(
+                "You are not enrolled in the selected course for this office hour."
+            )
+
+        # per-course limit (any week)
+        now = timezone.now()
+
+        existing_for_course = ReservationModel.objects.filter(
+            student_id=user.id,
+            status=ReservationStatus.RESERVED,
+            office_hour__course_assignments__course__code=course_code,
+            start_time__gte=now,  # ONLY future reservations block
+        ).exists()
+
+        if existing_for_course:
+            return render_with_error(
+                "You already have an upcoming reservation for this course."
+            )
+
+        # --- build full datetimes for this reservation (correct week/day) ---
+        start_dt = datetime.datetime.combine(appointment_date, start_clock)
+        start_dt = timezone.make_aware(
+            start_dt, timezone.get_current_timezone()
+        )
+        end_dt = start_dt + datetime.timedelta(minutes=duration_minutes)
+
+        # office hour window bounds for that same date
+        oh_start_dt = datetime.datetime.combine(appointment_date, oh.start_time)
+        oh_end_dt = datetime.datetime.combine(appointment_date, oh.end_time)
+        oh_start_dt = timezone.make_aware(
+            oh_start_dt, timezone.get_current_timezone()
+        )
+        oh_end_dt = timezone.make_aware(
+            oh_end_dt, timezone.get_current_timezone()
+        )
+
+        if start_dt < oh_start_dt or end_dt > oh_end_dt:
+            return render_with_error(
+                "Selected time block is outside of office hours."
+            )
+
+        # --- check overlapping reservations for this OH on that date ---
+        overlap = (
+            ReservationModel.objects
+            .filter(
+                office_hour=oh,
+                status=ReservationStatus.RESERVED,
+                start_time__lt=end_dt,
+                end_time__gt=start_dt,
+            )
+            .exists()
+        )
+        if overlap:
+            return render_with_error(
+                "This time block is already reserved."
+            )
+
+        # create reservation
+        selected_course = CourseModel.objects.get(code=course_code)
+
+        ReservationModel.objects.create(
+            student=user,
+            office_hour=oh,
+            course=selected_course,
+            start_time=start_dt,
+            end_time=end_dt,
+            status=ReservationStatus.RESERVED,
+        )
+
+        # redirect back to OH grid for the same week
+        return redirect(
+            f"/student/office_hours/?week_start={week_start_iso}&success=Reservation+created+successfully"
+        )
+
 
 
 class CancelReservationView(View):
-    def get(self, request, reservation_id):
-        return HttpResponse("Reservation cancelled")
+    """
+    Allows a student to cancel their own reservation if more than 24 hours
+    remain before the start time.
+    """
+    def post(self, request, reservation_id):
+        # Ensure logged in
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user:
+            return redirect("login")
 
+        if user.role != UserRole.STUDENT:
+            return HttpResponseForbidden("Only students can cancel reservations.")
+
+        # Reservation must belong to this student
+        reservation = get_object_or_404(
+            ReservationModel,
+            pk=reservation_id,
+            student_id=user.id,
+        )
+
+        # 24-hour rule
+        now = timezone.now()
+        delta = reservation.start_time - now
+        if delta.total_seconds() <= 24 * 3600:
+            base_url = reverse("student_upcoming_reservation")
+            return redirect(
+                f"{base_url}?error=Reservations+can+only+be+cancelled+at+least+24+hours+before+they+start."
+            )
+
+        # Use your Reservation helper to cancel
+        Reservation().cancel_reservation(reservation_id)
+
+        base_url = reverse("student_upcoming_reservation")
+        return redirect(
+            f"{base_url}?success=Reservation+cancelled+successfully."
+        )
+
+    # If someone hits this via GET, just send them back
+    def get(self, request, reservation_id):
+        return redirect("student_upcoming_reservation")
+
+
+
+
+
+# =============================================================================
+# Herlper methods
+# =============================================================================
+
+def build_office_hours_week_context(user, request, base_queryset=None):
+
+    # ---- Filters from query string ----
+    course_code = request.GET.get("course", "").strip()
+    staff_email = request.GET.get("staff", "").strip()
+
+    # ---- Base queryset ----
+    oh_qs = (
+        base_queryset
+        or OfficeHourModel.objects.all()
+    )
+    oh_qs = oh_qs.select_related("staff_id").prefetch_related("course_assignments__course")
+
+    # Apply filters
+    if course_code:
+        oh_qs = oh_qs.filter(course_assignments__course__code=course_code)
+    if staff_email:
+        oh_qs = oh_qs.filter(staff_id__email=staff_email)
+
+    oh_qs = oh_qs.order_by("day_of_week", "start_time")
+
+    # ---- Course dropdown options ----
+    course_qs = (
+        CourseModel.objects
+        .filter(office_hours__isnull=False)
+        .distinct()
+        .order_by("code")
+    )
+    courses = [
+        {
+            "code": c.code,
+            "label": f"{c.code} - {c.name} ({c.section})",
+        }
+        for c in course_qs
+    ]
+
+    # ---- Staff dropdown options ----
+    staff_qs = (
+        UserModel.objects
+        .filter(officehourmodel__isnull=False)
+        .filter(role__in=[UserRole.TA, UserRole.INSTRUCTOR])
+        .distinct()
+        .order_by("last_name", "first_name")
+    )
+    staff_list = [
+        {
+            "email": s.email,
+            "label": f"{s.first_name} {s.last_name} ({s.email})",
+        }
+        for s in staff_qs
+    ]
+
+    # ---- Time range (min/max across filtered OHs) ----
+    if oh_qs.exists():
+        min_start = min(oh.start_time for oh in oh_qs)
+        max_end = max(oh.end_time for oh in oh_qs)
+    else:
+        # Default grid 08:00–18:00 if no office hours
+        min_start = datetime.time(8, 0)
+        max_end = datetime.time(18, 0)
+
+    def round_down_to_15(t: datetime.time) -> datetime.time:
+        return t.replace(
+            minute=(t.minute // 15) * 15,
+            second=0,
+            microsecond=0,
+        )
+
+    def round_up_to_15(t: datetime.time) -> datetime.time:
+        total_minutes = t.hour * 60 + t.minute
+        total_minutes = ((total_minutes + 14) // 15) * 15
+        hour = total_minutes // 60
+        minute = total_minutes % 60
+        if hour >= 24:
+            hour = 23
+            minute = 45
+        return t.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+    start_t = round_down_to_15(min_start)
+    end_t = round_up_to_15(max_end)
+
+    # ---- Build 15-minute time slots ----
+    slots = []
+    cur_dt = datetime.datetime.combine(datetime.date.today(), start_t)
+    end_dt = datetime.datetime.combine(datetime.date.today(), end_t)
+
+    while cur_dt <= end_dt:
+        slots.append(cur_dt.time())
+        cur_dt += datetime.timedelta(minutes=15)
+
+    time_slots = [t.strftime("%H:%M") for t in slots]
+
+    # ---- Days for columns (Mon–Fri) ----
+    days = [
+        {"code": "M", "label": "Mon"},
+        {"code": "T", "label": "Tue"},
+        {"code": "W", "label": "Wed"},
+        {"code": "R", "label": "Thu"},
+        {"code": "F", "label": "Fri"},
+    ]
+
+    # Normalize possible full names to your M/T/W/R/F codes
+    day_code_map = {
+        "Monday": "M",
+        "Tuesday": "T",
+        "Wednesday": "W",
+        "Thursday": "R",
+        "Friday": "F",
+        "Saturday": "Sa",
+        "Sunday": "Su",
+    }
+
+    # ---- Map (day_code, time_str) -> list of OH entries ----
+    cell_map = defaultdict(list)
+
+    for oh in oh_qs:
+        staff_name = f"{oh.staff_id.first_name} {oh.staff_id.last_name}"
+
+        # Courses via CourseOfficeHourAssignmentModel
+        assigned_courses = [
+            f"{a.course.code} ({a.course.section})"
+            for a in oh.course_assignments.all()
+        ]
+
+        day_code = oh.day_of_week
+        if day_code in day_code_map:
+            day_code = day_code_map[day_code]
+
+        # Covered slots for this office hour
+        oh_start_dt = datetime.datetime.combine(
+            datetime.date.today(),
+            round_down_to_15(oh.start_time),
+        )
+        oh_end_dt = datetime.datetime.combine(
+            datetime.date.today(),
+            round_up_to_15(oh.end_time),
+        )
+
+        cur = oh_start_dt
+        while cur < oh_end_dt:
+            key = (day_code, cur.time().strftime("%H:%M"))
+            cell_map[key].append(
+                {
+                    "staff_name": staff_name,
+                    "courses": assigned_courses,
+                    "location": oh.location,
+                    "status": oh.status,
+                }
+            )
+            cur += datetime.timedelta(minutes=15)
+
+    # ---- Build rows for template ----
+    rows = []
+    for ts in time_slots:
+        row_cells = []
+        for d in days:
+            entries = cell_map.get((d["code"], ts), [])
+            tooltip_parts = []
+            for e in entries:
+                courses_str = ", ".join(e["courses"]) if e["courses"] else "No courses"
+                tooltip_parts.append(f"{e['staff_name']} — {courses_str}")
+            tooltip = " | ".join(tooltip_parts)
+            row_cells.append(
+                {
+                    "day_code": d["code"],
+                    "entries": entries,
+                    "tooltip": tooltip,
+                }
+            )
+        rows.append(
+            {
+                "time": ts,
+                "cells": row_cells,
+            }
+        )
+
+    context = {
+        "user": user,
+        "days": days,
+        "rows": rows,
+        "courses": courses,
+        "staff_list": staff_list,
+        "selected_course": course_code,
+        "selected_staff": staff_email,
+    }
+    return context
+
+from collections import defaultdict
+import datetime
+
+def build_student_office_hours_week_context(user, request):
+    """
+    Build weekly grid of office hours for a STUDENT.
+
+    - Only office hours for courses the student is enrolled in.
+    - Only APPROVED office hours.
+    - Time is broken into 15-minute blocks.
+    - Blocks that have any reservation in that week are marked as reserved.
+    - Supports week navigation with ?week_start=YYYY-MM-DD
+    """
+
+    student_id = user.id
+
+    # ---------- week navigation ----------
+    week_start_str = (request.GET.get("week_start") or "").strip()
+    if week_start_str:
+        try:
+            week_start = datetime.datetime.strptime(
+                week_start_str, "%Y-%m-%d"
+            ).date()
+        except ValueError:
+            today = timezone.localdate()
+            week_start = today - datetime.timedelta(days=today.weekday())
+    else:
+        today = timezone.localdate()
+        week_start = today - datetime.timedelta(days=today.weekday())
+
+    week_end = week_start + datetime.timedelta(days=4)  # Mon-Fri
+    prev_week_start = week_start - datetime.timedelta(days=7)
+    next_week_start = week_start + datetime.timedelta(days=7)
+
+    week_label = f"{week_start.strftime('%b %d')} – {week_end.strftime('%b %d')}"
+    week_start_iso = week_start.isoformat()
+    prev_week_start_iso = prev_week_start.isoformat()
+    next_week_start_iso = next_week_start.isoformat()
+
+    # ---------- course filter ----------
+    course_code = (request.GET.get("course") or "").strip()
+
+    # All courses this student is enrolled in (for dropdown)
+    student_courses_qs = (
+        CourseModel.objects
+        .filter(students__id=student_id)
+        .distinct()
+        .order_by("code")
+    )
+
+    courses = [
+        {
+            "code": c.code,
+            "label": f"{c.code} - {c.name} ({c.section})",
+        }
+        for c in student_courses_qs
+    ]
+
+    # Courses actually used to filter OHs
+    if course_code:
+        filtered_courses_qs = student_courses_qs.filter(code=course_code)
+    else:
+        filtered_courses_qs = student_courses_qs
+
+    # Weekday columns with actual dates
+    weekday_info = [
+        ("M", "Mon", 0),
+        ("T", "Tue", 1),
+        ("W", "Wed", 2),
+        ("R", "Thu", 3),
+        ("F", "Fri", 4),
+    ]
+    days = []
+    for code, label, offset in weekday_info:
+        d = week_start + datetime.timedelta(days=offset)
+        days.append(
+            {
+                "code": code,
+                "label": f"{label} {d.strftime('%m/%d')}",
+                "date": d,
+                "date_str": d.isoformat(),
+            }
+        )
+
+    # If student has no courses at all, we can stop here
+    if not filtered_courses_qs.exists():
+        return {
+            "user": user,
+            "days": days,
+            "rows": [],
+            "courses": courses,
+            "selected_course": course_code,
+            "week_start": week_start_iso,
+            "prev_week_start": prev_week_start_iso,
+            "next_week_start": next_week_start_iso,
+            "week_label": week_label,
+        }
+
+    # ---------- office hours for student's courses ----------
+    oh_qs = (
+        OfficeHourModel.objects
+        .filter(
+            status="APPROVED",
+            course_assignments__course__in=filtered_courses_qs,
+        )
+        .select_related("staff_id")
+        .prefetch_related("course_assignments__course", "reservations")
+        .distinct()
+    )
+
+    if not oh_qs.exists():
+        return {
+            "user": user,
+            "days": days,
+            "rows": [],
+            "courses": courses,
+            "selected_course": course_code,
+            "week_start": week_start_iso,
+            "prev_week_start": prev_week_start_iso,
+            "next_week_start": next_week_start_iso,
+            "week_label": week_label,
+        }
+
+    # ---------- time grid bounds ----------
+    min_start = min(oh.start_time for oh in oh_qs)
+    max_end = max(oh.end_time for oh in oh_qs)
+
+    def round_down_to_15(t: datetime.time) -> datetime.time:
+        return t.replace(
+            minute=(t.minute // 15) * 15,
+            second=0,
+            microsecond=0,
+        )
+
+    def round_up_to_15(t: datetime.time) -> datetime.time:
+        total_minutes = t.hour * 60 + t.minute
+        total_minutes = ((total_minutes + 14) // 15) * 15
+        hour = total_minutes // 60
+        minute = total_minutes % 60
+        if hour >= 24:
+            hour = 23
+            minute = 45
+        return t.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+    start_t = round_down_to_15(min_start)
+    end_t = round_up_to_15(max_end)
+
+    time_slots = []
+    cur_dt = datetime.datetime.combine(datetime.date.today(), start_t)
+    end_dt_all = datetime.datetime.combine(datetime.date.today(), end_t)
+    while cur_dt <= end_dt_all:
+        time_slots.append(cur_dt.time().strftime("%H:%M"))
+        cur_dt += datetime.timedelta(minutes=15)
+
+    # ---------- map office hours to cells ----------
+    day_code_map = {
+        "Monday": "M",
+        "Tuesday": "T",
+        "Wednesday": "W",
+        "Thursday": "R",
+        "Friday": "F",
+    }
+
+    # reservations only in the currently-viewed week
+    week_res_start = week_start
+    week_res_end = week_start + datetime.timedelta(days=6)
+
+    cell_map = defaultdict(list)
+
+    # set of courses this student has overall (for labelling)
+    student_courses_set = set(student_courses_qs)
+
+    for oh in oh_qs:
+        staff_name = ""
+        if oh.staff_id:
+            staff_name = f"{oh.staff_id.first_name} {oh.staff_id.last_name}".strip() or "Staff"
+        else:
+            staff_name = "Staff"
+
+        day_code = day_code_map.get(oh.day_of_week)
+        if not day_code:
+            continue
+
+        # reservations for this OH in this week
+        reserved_slots = set()
+        res_qs = (
+            oh.reservations
+            .filter(
+                status=ReservationStatus.RESERVED,
+                start_time__date__gte=week_res_start,
+                start_time__date__lte=week_res_end,
+            )
+        )
+
+        for res in res_qs:
+            res_start_dt = timezone.localtime(res.start_time)
+            res_end_dt = timezone.localtime(res.end_time)
+
+            res_start = round_down_to_15(res_start_dt.time())
+            res_end = round_up_to_15(res_end_dt.time())
+
+            cur = datetime.datetime.combine(datetime.date.today(), res_start)
+            end_res = datetime.datetime.combine(datetime.date.today(), res_end)
+            while cur < end_res:
+                reserved_slots.add(cur.time().strftime("%H:%M"))
+                cur += datetime.timedelta(minutes=15)
+
+        # all courses for this OH that the student is actually in
+        oh_courses_for_student = [
+            ca.course
+            for ca in oh.course_assignments.all()
+            if ca.course in student_courses_set
+        ]
+        if not oh_courses_for_student:
+            continue
+
+        course_labels = [
+            f"{c.code} - {c.name} ({c.section})"
+            for c in oh_courses_for_student
+        ]
+
+        cur = datetime.datetime.combine(datetime.date.today(), oh.start_time)
+        oh_end_dt = datetime.datetime.combine(datetime.date.today(), oh.end_time)
+        while cur < oh_end_dt:
+            ts = cur.time().strftime("%H:%M")
+
+            entry = {
+                "office_hour_id": oh.office_hour_id,
+                "staff_name": staff_name,
+                "location": oh.location,
+                "courses": course_labels,
+                "start_time_str": ts,
+                "is_reserved": ts in reserved_slots,
+            }
+            cell_map[(day_code, ts)].append(entry)
+
+            cur += datetime.timedelta(minutes=15)
+
+    # ---------- build rows for template ----------
+    rows = []
+    for ts in time_slots:
+        row_cells = []
+        for d in days:
+            entries = cell_map.get((d["code"], ts), [])
+            row_cells.append({"day_code": d["code"], "entries": entries})
+        rows.append({"time": ts, "cells": row_cells})
+
+    return {
+        "user": user,
+        "days": days,
+        "rows": rows,
+        "courses": courses,
+        "selected_course": course_code,
+        "week_start": week_start_iso,
+        "prev_week_start": prev_week_start_iso,
+        "next_week_start": next_week_start_iso,
+        "week_label": week_label,
+    }
 
