@@ -37,9 +37,24 @@ class CourseModel(models.Model):
     name = models.CharField(max_length=255)
     section = models.CharField(max_length=10)
     instructorId = models.IntegerField()
-    #course id???? where
+
+    office_hours = models.ManyToManyField(
+        "OfficeHourModel",
+        through="CourseOfficeHourAssignmentModel",
+        related_name="courses"
+    )  #this will give us this functonality:  course.office_hours.all() and office_hour.courses.all()
+    # - so the office_hour view can be easily done through this
+    students = models.ManyToManyField(
+        UserModel,
+        through="StudentEnrollmentModel",
+        related_name="courses_enrolled",
+        limit_choices_to={'role': UserRole.STUDENT}, #the same as for office hours
+    )
+
     def __str__(self):
         return f"{self.code} - {self.name} ({self.section})"
+
+
 
 
 # model for the Office Hour class
@@ -59,6 +74,7 @@ STATUS_CHOICES = [
     ("DENIED", "Denied"),
 ]
 
+
 class OfficeHourModel(models.Model):
     # Since IDs are integers in the low level design, validators ensures 5 digits
     office_hour_id = models.AutoField(primary_key=True)
@@ -70,11 +86,7 @@ class OfficeHourModel(models.Model):
         # Removed validators as they are unnecessary for ForeignKey
     )
 
-    course_id = models.ForeignKey(
-        CourseModel,
-        on_delete=models.CASCADE,
-        # Removed validators as they are unnecessary for ForeignKey
-    )
+
 
     day_of_week = models.CharField(
         max_length=2,
@@ -157,6 +169,42 @@ class StaffAssignmentModel(models.Model):
         on_delete=models.CASCADE,
         related_name="course_assignments"
     )
-
     def __str__(self):
         return f"{self.staff.email} → {self.course.name} ({self.course.section})"
+
+class CourseOfficeHourAssignmentModel(models.Model):
+    id = models.AutoField(primary_key=True)
+
+    course = models.ForeignKey(
+        CourseModel,
+        on_delete=models.CASCADE,
+        related_name="office_hour_assignments"
+    )
+
+    office_hour = models.ForeignKey(
+        OfficeHourModel,
+        on_delete=models.CASCADE,
+        related_name="course_assignments"
+    )
+
+    def __str__(self):
+        return f"{self.course.code} ({self.course.section}) ↔ OH #{self.office_hour.office_hour_id}"
+
+class StudentEnrollmentModel(models.Model):
+    id = models.AutoField(primary_key=True)
+
+    student = models.ForeignKey(
+        UserModel,
+        on_delete=models.CASCADE,
+        limit_choices_to={'role': UserRole.STUDENT},
+        related_name="student_course_assignments",
+    )
+
+    course = models.ForeignKey(
+        CourseModel,
+        on_delete=models.CASCADE,
+        related_name="student_assignments",
+    )
+
+    def __str__(self):
+        return f"{self.student.email} → {self.course.name} ({self.course.section})"

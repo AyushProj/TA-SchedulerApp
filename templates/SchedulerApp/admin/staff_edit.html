@@ -1,97 +1,197 @@
 {% extends "SchedulerApp/base.html" %}
 
-{% block title %}Edit Staff - TA Scheduler{% endblock %}
+{% block title %}Edit Staff Member{% endblock %}
 
 {% block content %}
-<div class="container content-wrapper">
 
-    <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
-        <h2 class="mb-0">Edit Staff Member</h2>
-    </div>
+<style>
+    body {
+        background: #0d0b18 !important;
+        color: #e6d7ff;
+    }
 
-    <!-- This line is required by the test -->
-    <p>Edit staff form for {{ email }}</p>
+    h2 {
+        color: #d8c2ff;
+        text-shadow: 0 0 12px rgba(180, 90, 255, 0.7);
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+
+    .subtitle {
+        color: #bfa7e6;
+        margin-bottom: 25px;
+    }
+
+    .neon-card {
+        background: rgba(20, 16, 35, 0.65);
+        backdrop-filter: blur(12px);
+        border-radius: 18px;
+        padding: 30px;
+        border: 1px solid rgba(150, 70, 255, 0.25);
+        box-shadow: 0 0 35px rgba(150, 70, 255, 0.25);
+        margin-bottom: 50px;
+    }
+
+    label {
+        color: #e8d8ff;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .form-control,
+    .form-select {
+        background: rgba(30, 24, 48, 0.9);
+        border: 1px solid rgba(180, 120, 255, 0.35);
+        color: #f0e7ff;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        background: rgba(40, 32, 60, 1);
+        border-color: #b784ff;
+        box-shadow: 0 0 15px rgba(150, 70, 255, 0.7);
+        color: #ffffff;
+    }
+
+    /* White-ish placeholder for visibility */
+    .form-control::placeholder {
+        color: #f2f2f7 !important;
+        opacity: 1;
+    }
+
+    .alert-danger {
+        background: rgba(255, 60, 60, 0.2);
+        border-left: 4px solid #ff6b6b;
+        color: #ffc8c8;
+        border-radius: 8px;
+        text-shadow: 0 0 6px rgba(255, 90, 90, 0.5);
+    }
+
+    .btn-save {
+        background: linear-gradient(90deg, #8b5dff, #612bff);
+        border: none;
+        color: white;
+        font-weight: 600;
+        padding: 12px 26px;
+        border-radius: 12px;
+        box-shadow: 0 0 18px rgba(130, 80, 255, 0.8);
+        transition: 0.25s;
+    }
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 28px rgba(150, 90, 255, 1);
+    }
+
+    .btn-cancel {
+        background: #4b4858;
+        border: none;
+        font-weight: 600;
+        padding: 12px 26px;
+        color: #d7caff;
+        border-radius: 12px;
+        transition: 0.2s;
+    }
+    .btn-cancel:hover {
+        background: #5f5c70;
+        color: #ffffff;
+        box-shadow: 0 0 15px rgba(100, 100, 150, 0.7);
+        transform: translateY(-2px);
+    }
+
+    .readonly-box {
+        background: rgba(40, 32, 60, 0.6);
+        border: 1px solid rgba(180, 120, 255, 0.2);
+        color: #cdbbff;
+    }
+</style>
+
+<div class="container mt-4">
+
+    <h2>Edit Staff Member</h2>
+    <p class="subtitle">Edit staff form for {{ email }}</p>
+    {% if message %}
+        <div class="alert alert-success mb-4" style="
+            background: rgba(60, 255, 150, 0.15);
+            border-left: 4px solid #45ffb2;
+            color: #adffdf;
+            font-size: 1rem;
+            text-shadow: 0 0 6px rgba(50, 255, 150, 0.5);
+            border-radius: 8px;">
+            {{ message }}
+        </div>
+    {% endif %}
+
 
     {% if error %}
-        <div class="alert alert-danger">
-            <!-- Make sure the substring "error" appears in the HTML -->
+        <div class="alert alert-danger mb-4">
             error {{ error }}
         </div>
     {% endif %}
 
-    <div class="card shadow">
-        <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
+    <div class="neon-card">
 
-                <div class="mb-3">
-                    <label for="first_name" class="form-label">First Name</label>
-                    <input
-                        type="text"
-                        class="form-control"
-                        id="first_name"
-                        name="first_name"
-                        value="{{ first_name }}"
-                    >
-                </div>
+        <form method="POST">
+            {% csrf_token %}
 
-                <div class="mb-3">
-                    <label for="last_name" class="form-label">Last Name</label>
-                    <input
-                        type="text"
-                        class="form-control"
-                        id="last_name"
-                        name="last_name"
-                        value="{{ last_name }}"
-                    >
-                </div>
+            <!-- First Name -->
+            <div class="mb-3">
+                <label>First Name</label>
+                <input type="text"
+                       name="first_name"
+                       value="{{ first_name }}"
+                       class="form-control">
+            </div>
 
-                <div class="mb-3">
-                    <label for="email" class="form-label">Email</label>
-                    <input
-                        type="email"
-                        class="form-control"
-                        id="email"
-                        name="email"
-                        value="{{ email }}"
-                    >
-                </div>
+            <!-- Last Name -->
+            <div class="mb-3">
+                <label>Last Name</label>
+                <input type="text"
+                       name="last_name"
+                       value="{{ last_name }}"
+                       class="form-control">
+            </div>
 
-                <div class="mb-3">
-                    <label for="password" class="form-label">New Password</label>
-                    <input
-                        type="password"
-                        class="form-control"
-                        id="password"
-                        name="password"
-                        placeholder="Leave blank to keep current password"
-                    >
-                </div>
+            <!-- Email -->
+            <div class="mb-3">
+                <label>Email</label>
+                <input type="email"
+                       name="email"
+                       value="{{ email }}"
+                       class="form-control">
+            </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Role</label>
-                    <input
-                        type="text"
-                        class="form-control"
-                        value="{{ role }}"
-                        disabled
-                    >
-                    <div class="form-text">
-                        Role is shown for information and cannot be changed here.
-                    </div>
-                </div>
+            <!-- New Password -->
+            <div class="mb-3">
+                <label>New Password</label>
+                <input type="password"
+                       name="password"
+                       placeholder="Leave blank to keep current password"
+                       class="form-control">
+            </div>
 
-                <div class="d-flex justify-content-between">
-                    <a href="/admin/staff/" class="btn btn-secondary">
-                        Cancel
-                    </a>
-                    <button type="submit" class="btn btn-primary">
-                        Save Changes
-                    </button>
+            <!-- Role (Read Only) -->
+            <div class="mb-3">
+                <label>Role</label>
+                <input type="text"
+                       value="{{ role }}"
+                       class="form-control readonly-box"
+                       disabled>
+                <div class="form-text text-light mt-1">
+                    Role is shown for information and cannot be changed here.
                 </div>
-            </form>
-        </div>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <a href="/admin/staff/" class="btn-cancel">Cancel</a>
+                <button type="submit" class="btn-save">Save Changes</button>
+            </div>
+
+        </form>
+
     </div>
 
 </div>
+
 {% endblock %}

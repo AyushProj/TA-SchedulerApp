@@ -3,69 +3,214 @@
 {% block title %}Courses - TA Scheduler{% endblock %}
 
 {% block content %}
-    <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
-        <h2 class="mb-0">All Courses &amp; Sections</h2>
-        
-        <a href="/admin/courses/create/" class="btn btn-primary">
+
+<style>
+/* GLOBAL PAGE BACKGROUND */
+body {
+    background: #0d0b18 !important;
+    color: #e6d7ff;
+}
+
+h2 {
+    color: #d8c2ff;
+    text-shadow: 0 0 12px rgba(180, 90, 255, 0.7);
+    font-weight: 700;
+}
+
+/* Neon container card */
+.neon-card {
+    background: rgba(20, 16, 35, 0.65);
+    backdrop-filter: blur(12px);
+    border-radius: 18px;
+    padding: 30px;
+    border: 1px solid rgba(150, 70, 255, 0.25);
+    box-shadow: 0 0 35px rgba(150, 70, 255, 0.25);
+    margin-top: 25px;
+}
+
+/* Neon Create Button */
+.btn-create {
+    background: linear-gradient(90deg, #8b5dff, #612bff);
+    border: none;
+    color: white;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(130, 80, 255, 0.8);
+    transition: 0.25s;
+}
+.btn-create:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px rgba(150, 90, 255, 1);
+}
+
+/* ================================
+   FINAL TABLE FIX — DARK GLASS
+   ================================ */
+
+/* Force transparency everywhere */
+table, table * {
+    background: transparent !important;
+    color: #e6d7ff !important;
+}
+
+/* Table spacing */
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 10px;
+}
+
+/* Header row */
+thead tr {
+    background: rgba(40, 32, 70, 0.9) !important;
+    border-radius: 10px;
+}
+thead th {
+    padding: 15px;
+    font-weight: 700;
+    color: #f0e6ff !important;
+    border: none !important;
+    text-shadow: 0 0 8px rgba(180, 120, 255, 0.7);
+}
+
+/* Body rows */
+tbody tr {
+    background: rgba(26, 20, 45, 0.75) !important;
+    border-radius: 12px;
+    transition: 0.25s ease;
+}
+
+tbody tr:hover {
+    background: rgba(45, 35, 70, 0.9) !important;
+    box-shadow: 0 0 12px rgba(150, 70, 255, 0.4);
+}
+
+/* Table cells */
+tbody td {
+    padding: 16px 18px !important;
+    border-top: none !important;
+    border-bottom: none !important;
+}
+
+/* Remove bootstrap striping completely */
+.table-striped > tbody > tr:nth-of-type(odd),
+.table-striped > tbody > tr:nth-of-type(even) {
+    background: rgba(26, 20, 45, 0.75) !important;
+}
+
+/* Button styles */
+.btn-sm {
+    border-radius: 8px;
+    padding: 5px 14px;
+    font-weight: 600;
+}
+
+.btn-primary.btn-sm {
+    background: #7f61ff;
+    border: none;
+    box-shadow: 0 0 10px rgba(130, 80, 255, 0.6);
+}
+.btn-primary.btn-sm:hover {
+    background: #9c80ff;
+    box-shadow: 0 0 18px rgba(150, 90, 255, 1);
+}
+
+.btn-secondary.btn-sm {
+    background: #4b4858;
+    border: none;
+    color: #d7caff;
+    box-shadow: 0 0 10px rgba(90, 90, 150, 0.4);
+}
+.btn-secondary.btn-sm:hover {
+    background: #5f5c70;
+    color: #ffffff;
+    box-shadow: 0 0 15px rgba(100, 100, 150, 0.7);
+}
+
+.btn-danger.btn-sm {
+    background: #e94057;
+    border: none;
+    box-shadow: 0 0 10px rgba(255, 70, 80, 0.4);
+}
+.btn-danger.btn-sm:hover {
+    background: #ff5167;
+    box-shadow: 0 0 15px rgba(255, 77, 109, 0.8);
+}
+
+.no-courses {
+    color: #c9b7f3;
+    text-shadow: 0 0 8px rgba(180, 120, 255, 0.5);
+}
+</style>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">All Courses & Sections</h2>
+
+        <a href="/admin/courses/create/" class="btn-create">
             + Create Course
         </a>
-        
     </div>
 
-    <div class="card shadow">
-        <div class="card-body">
-            <table class="table table-striped table-hover">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Course Name</th>
-                        <th>Course code</th>
-                        <th>Section</th>
-                        <th>Instructor</th>
-                        <th></th>
-                        <th></th>
-                        <th></th>
-                    </tr>
-                </thead>
+    <div class="neon-card">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Course Name</th>
+                    <th>Course Code</th>
+                    <th>Section</th>
+                    <th>Instructor</th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                </tr>
+            </thead>
 
-                <tbody>
-                {% for c in courses %}
-                    <tr>
-                        <td>{{ c.name }}</td>
-                        <td>{{ c.id }}</td>
-                        <td>{{ c.section }}</td>
-                        <td>{{ c.instructor_first_name }} {{ c.instructor_last_name }}</td>
-                        <td>
-                                <a href="{% url 'edit_course' c.id %}" class="btn btn-primary btn-sm">Edit Course
-                            </a>
-                        </td>
-                        <td>
-                            <form method="POST" action="{% url 'admin_course_section_assign_ta' c.id %}">
-                                {% csrf_token %}
-                                <button class="btn btn-secondary btn-sm">
-                                    Edit Ta
-                                </button>
-                            </form>
-                        </td>
-                        <td>
-                            <form method="POST" action="{% url 'delete_course' c.id %}">
-                                {% csrf_token %}
-                                <button class="btn btn-danger btn-sm">
-                                    Delete
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
+            <tbody>
+            {% for c in courses %}
+                <tr>
+                    <td>{{ c.name }}</td>
+                    <td>{{ c.id }}</td>
+                    <td>{{ c.section }}</td>
+                    <td>{{ c.instructor_first_name }} {{ c.instructor_last_name }}</td>
 
-            {% if courses|length == 0 %}
-                <p class="text-center text-muted mb-0">No courses yet.</p>
-            {% endif %}
-        </div>
+                    <td>
+                        <a href="{% url 'edit_course' c.id %}" class="btn btn-primary btn-sm">
+                            Edit Course
+                        </a>
+                    </td>
+
+                    <td>
+                        <form method="POST" action="{% url 'admin_course_section_assign_ta' c.id %}">
+                            {% csrf_token %}
+                            <button class="btn btn-secondary btn-sm">
+                                Edit TA
+                            </button>
+                        </form>
+                    </td>
+
+                    <td>
+                        <form method="POST"
+                              action="{% url 'delete_course' c.id %}"
+                              onsubmit="return confirm('Are you sure you want to delete this course?');">
+                            {% csrf_token %}
+                            <button class="btn btn-danger btn-sm">
+                                Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        {% if courses|length == 0 %}
+            <p class="text-center no-courses mb-0">No courses yet.</p>
+        {% endif %}
     </div>
+
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 {% endblock %}

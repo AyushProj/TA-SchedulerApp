@@ -98,9 +98,11 @@
 
                 <!-- ===================== COURSE ===================== -->
                 <div class="mb-3">
-                    <label class="form-label">Course</label>
-                    <select name="course_id" class="form-select {% if errors.course_id %}is-invalid{% endif %}">
-                        <option value="" disabled {% if not old.course_id %}selected{% endif %}>Select course</option>
+                    <label class="form-label">Courses</label>
+                    <select name="course_id"
+                            multiple
+                            class="form-select {% if errors.course_id %}is-invalid{% endif %}">
+                        <option value="" disabled>Hold Ctrl (Cmd on Mac) to select multiple</option>
                         {% for c in courses %}
                             <option value="{{ c.id }}"
                                 {% if old.course_id == c.id|stringformat:"s" %}selected{% endif %}>

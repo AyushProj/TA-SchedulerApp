@@ -173,7 +173,7 @@ class AdminStaffCreateView(View):
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-        #Retrieve form data
+        # Retrieve form data
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "").strip()
         first_name = request.POST.get("first_name", "").strip()
@@ -213,7 +213,7 @@ class AdminStaffCreateView(View):
                 },
             )
 
-        # Create user via your domain class
+        # Create user via domain class
         new_user = User(
             email=email,
             password=password,
@@ -222,7 +222,7 @@ class AdminStaffCreateView(View):
             role=role,
         )
 
-        #If domain class validation failed
+        # Domain class validation
         if new_user.error is not None:
             return render(
                 request,
@@ -239,8 +239,16 @@ class AdminStaffCreateView(View):
                 },
             )
 
-        # Success → redirect back to list
-        return redirect("/admin/staff/")
+        # ⬇⬇⬇⬇ SUCCESS: Stay on the SAME PAGE with a success banner
+        return render(
+            request,
+            "SchedulerApp/admin/staff_create.html",
+            {
+                "user": user,
+                "success": "Account created successfully!",
+            },
+        )
+
 
 class AdminCourseEditView(View):
     def get(self, request, course_id):
@@ -340,6 +348,7 @@ class AdminCourseEditView(View):
 
         # On success, go back to course list
         return redirect("/admin/courses/")
+
 class AdminStaffEditView(View):
     def get(self, request, staff_id):
         user = User.get_by_id(request.session.get("user_id"))
@@ -431,7 +440,20 @@ class AdminStaffEditView(View):
                 },
             )
 
-        return redirect("/admin/staff/")
+        # SUCCESS — Stay on same page and show success message
+        return render(
+            request,
+            "SchedulerApp/admin/staff_edit.html",
+            {
+                "user": user,
+                "staff_id": staff.id,
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": email,
+                "role": staff.role,
+                "message": "Information updated successfully!",
+            },
+        )
 
 
 class AdminStaffDeleteView(View):
@@ -778,8 +800,7 @@ class TAProposeOfficeHoursView(View):
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can propose office hours.")
 
-
-        course_id = request.POST.get("course_id", "").strip()
+        course_ids = request.POST.getlist("course_id")  # can be 1, or many
         day = request.POST.get("day_of_week", "").strip()
         start_time = request.POST.get("start_time", "").strip()
         end_time = request.POST.get("end_time", "").strip()
@@ -798,7 +819,7 @@ class TAProposeOfficeHoursView(View):
         # ---------------- VALIDATION ----------------
         errors = {}
 
-        if not course_id:
+        if not course_ids:
             errors["course_id"] = "Please select a course."
         if not day:
             errors["day_of_week"] = "Please select a day."
@@ -832,26 +853,27 @@ class TAProposeOfficeHoursView(View):
                 },
             )
 
-        try:
-            course = CourseModel.objects.get(code=course_id)
-        except CourseModel.DoesNotExist:
-            errors["course_id"] = "Invalid course."
-            return render(
-                request,
-                "SchedulerApp/ta/propose_office_hour.html",
-                {
-                    "user": user,
-                    "courses": courses,
-                    "errors": errors,
-                    "old": request.POST,
-                },
-            )
+        for course_id in course_ids:
+            try:
+                course = CourseModel.objects.get(code=course_id)
+            except CourseModel.DoesNotExist:
+                errors["course_id"] = "Invalid course."
+                return render(
+                    request,
+                    "SchedulerApp/ta/propose_office_hour.html",
+                    {
+                        "user": user,
+                        "courses": courses,
+                        "errors": errors,
+                        "old": request.POST,
+                    },
+                )
 
         # ---------------- SAVE TO DATABASE ----------------
 
         office_hour_id = Office_hours.propose(
             staff_id=user.id,
-            course_id=course.code,
+            course_ids=course_ids,
             start_time=start,
             end_time=end,
             day_of_week=DAY_CHOICES[day],
