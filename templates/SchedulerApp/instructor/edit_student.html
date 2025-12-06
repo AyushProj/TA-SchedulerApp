@@ -1,28 +1,51 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Edit Student</title>
-</head>
-<body>
+{% extends "SchedulerApp/base.html" %}
 
-<h1>Edit Student</h1>
+{% block title %}Edit Student Password{% endblock %}
 
-<p>Editing: {{ student.first_name }} {{ student.last_name }}</p>
+{% block content %}
 
-<form method="POST">
-    {% csrf_token %}
+<style>
+    body { background-color: #0d0b18 !important; color: #e6d7ff; }
+    .page-banner { background: linear-gradient(135deg, #5a0bdc, #7b2ff7); padding: 30px; border-radius: 18px; margin-bottom: 35px; text-align: center; box-shadow: 0 0 25px rgba(150,70,255,0.4);}
+    .page-banner h1 { color: #f3e9ff; text-shadow: 0 0 12px rgba(200,120,255,0.7); font-weight:700; margin:0; }
+    .neon-card { background: rgba(20,16,35,0.65); backdrop-filter: blur(12px); border-radius:18px; padding:30px; border:1px solid rgba(150,70,255,0.25); box-shadow:0 0 35px rgba(150,70,255,0.25); max-width:500px; margin:0 auto 50px auto;}
+    label { font-weight:600; margin-bottom:6px; display:block; color:#e8d8ff; }
+    .form-control { background: rgba(30,24,48,0.9); border:1px solid rgba(180,120,255,0.35); color:#f0e7ff; border-radius:10px; padding:12px; width:100%; margin-bottom:20px; }
+    .form-control:focus { background: rgba(40,32,60,1); border-color:#b784ff; box-shadow:0 0 15px rgba(150,70,255,0.7); color:#ffffff; }
+    .btn-save { background: linear-gradient(90deg,#8b5dff,#612bff); border:none; color:white; font-weight:600; padding:12px 26px; border-radius:12px; box-shadow:0 0 18px rgba(130,80,255,0.8); cursor:pointer; transition:0.25s;}
+    .btn-save:hover { transform:translateY(-2px); box-shadow:0 0 28px rgba(150,90,255,1); }
+    .btn-cancel { background:#4b4858; border:none; font-weight:600; padding:12px 26px; color:#d7caff; border-radius:12px; text-decoration:none; display:inline-block; text-align:center; transition:0.2s;}
+    .btn-cancel:hover { background:#5f5c70; color:#ffffff; box-shadow:0 0 15px rgba(100,100,150,0.7); transform:translateY(-2px); }
+    .alert-danger { background: rgba(255,60,60,0.2); border-left:4px solid #ff6b6b; color:#ffc8c8; border-radius:8px; padding:12px; margin-bottom:20px; text-shadow:0 0 6px rgba(255,90,90,0.5);}
+    .alert-success { background: rgba(60,255,150,0.15); border-left:4px solid #45ffb2; color:#adffdf; border-radius:8px; padding:12px; margin-bottom:20px; text-shadow:0 0 6px rgba(50,255,150,0.5);}
+</style>
 
-    <label for="email">Email:</label><br>
-    <input type="text" id="email" name="email" value="{{ student.email }}"><br><br>
+<div class="page-banner">
+    <h1>Edit Student Password</h1>
+</div>
 
-    <label for="first_name">First Name:</label><br>
-    <input type="text" id="first_name" name="first_name" value="{{ student.first_name }}"><br><br>
+<div class="neon-card">
 
-    <label for="last_name">Last Name:</label><br>
-    <input type="text" id="last_name" name="last_name" value="{{ student.last_name }}"><br><br>
+    {% if error %}
+        <div class="alert-danger">{{ error }}</div>
+    {% endif %}
+    {% if success %}
+        <div class="alert-success">{{ success }}</div>
+    {% endif %}
 
-    <button type="submit">Save</button>
-</form>
+    <form method="POST">
+        {% csrf_token %}
 
-</body>
-</html>
+        <p>Student: <strong>{{ student.first_name }} {{ student.last_name }} ({{ student.email }})</strong></p>
+
+        <label for="password">New Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter new password" class="form-control">
+
+        <div style="display: flex; justify-content: space-between;">
+            <a href="{% url 'instructor_student_list' course_id=course_id %}" class="btn-cancel">Cancel</a>
+            <button type="submit" class="btn-save">Update Password</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

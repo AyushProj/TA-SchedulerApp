@@ -63,7 +63,10 @@ path(
 
     # INSTRUCTOR
 
+# Instructor Home
     path("instructor/", views.InstructorHomeView.as_view(), name="instructor_home"),
+
+    # Office Hours
     path(
         "instructor/courses/<int:course_id>/office_hours/",
         views.InstructorOfficeHoursView.as_view(),
@@ -85,6 +88,7 @@ path(
         name="instructor_office_hour_approve"
     ),
 
+    # Students
     path(
         "instructor/courses/<int:course_id>/students/",
         views.InstructorStudentListView.as_view(),
@@ -96,17 +100,6 @@ path(
         name="instructor_student_create"
     ),
     path(
-        "instructor/students/edit/",
-        views.InstructorStudentListView.as_view(),
-        name="instructor_student"
-    ),
-    path(
-        "instructor/courses/<int:course_id>/students/<int:student_id>/edit/",
-        views.InstructorStudentEditView.as_view(),
-        name="instructor_student_edit"
-    ),
-# Instructor Student Management
-    path(
         "instructor/courses/<int:course_id>/students/manage/",
         views.InstructorStudentManageView.as_view(),
         name="instructor_student_manage"
@@ -116,19 +109,43 @@ path(
         views.InstructorStudentUploadView.as_view(),
         name="instructor_student_upload"
     ),
+    path(
+        "instructor/courses/<int:course_id>/students/<int:student_id>/edit/",
+        views.InstructorStudentEditView.as_view(),
+        name="instructor_student_edit"
+    ),
 
-    path("instructor/reports/tardy/", views.InstructorReportTardyView.as_view(), name="instructor_report_tardy"),
-    path("instructor/reports/noshow/", views.InstructorReportNoShowView.as_view(), name="instructor_report_noshow"),
-    path("instructor/reports/create/", views.InstructorReportCreateView.as_view(), name="instructor_report_create"),
+    # Reports
+    path(
+        "instructor/reports/tardy/",
+        views.InstructorReportTardyView.as_view(),
+        name="instructor_report_tardy"
+    ),
+    path(
+        "instructor/reports/noshow/",
+        views.InstructorReportNoShowView.as_view(),
+        name="instructor_report_noshow"
+    ),
+    path(
+        "instructor/reports/create/",
+        views.InstructorReportCreateView.as_view(),
+        name="instructor_report_create"
+    ),
 
-    path("instructor/upcoming_reservations/", views.InstructorUpcomingReservationsView.as_view(),
-         name="instructor_upcoming_reservations"),
+    # Upcoming Reservations
+    path(
+        "instructor/upcoming_reservations/",
+        views.InstructorUpcomingReservationsView.as_view(),
+        name="instructor_upcoming_reservations"
+    ),
 
+    # Instructor Availability
     path(
         "instructor/availability/<int:instructor_id>/",
         views.InstructorAvailabilityView.as_view(),
         name="instructor_availability"
     ),
+
 
     # ta
 

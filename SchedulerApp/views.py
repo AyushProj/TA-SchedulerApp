@@ -962,18 +962,6 @@ class TARecordAttendanceView(View):
 # =============================================================================
 # INSTRUCTOR — PLACEHOLDERS ONLY
 # =============================================================================
-
-# class InstructorHomeView(View):
-#     def get(self, request):
-#         user = User.get_by_id(request.session.get("user_id"))
-#
-#         if not user or user.role != UserRole.INSTRUCTOR:
-#             return HttpResponseForbidden("Only Instructors can access this page.")
-#
-#         return render(request, "SchedulerApp/instructor/instructor_home.html", {"user": user})
-#
-
-
 class InstructorOfficeHoursView(View):
     def get(self, request, course_id):
         return HttpResponse("Instructor office hours list")
@@ -996,42 +984,6 @@ class InstructorOfficeHourApproveView(View):
     def get(self, request, course_id, hour_id):
         return HttpResponse("Approve OH")
 
-# class InstructorStudentListView(View):
-#     def get(self, request):
-#         # Load logged-in user
-#         user_id = request.session.get("user_id")
-#         if not user_id:
-#             return HttpResponseForbidden("You must be logged in.")
-#
-#         try:
-#             instructor = UserModel.objects.get(pk=user_id)
-#         except UserModel.DoesNotExist:
-#             return HttpResponseForbidden("Instructor not found.")
-#
-#         if instructor.role != UserRole.INSTRUCTOR:
-#             return HttpResponseForbidden("Only instructors can access this page.")
-#
-#         # Get all courses taught by this instructor
-#         courses = CourseModel.objects.filter(instructorId=instructor.id)
-#
-#         # Build list of students per course
-#         course_students = []
-#         for course in courses:
-#             students = UserModel.objects.filter(role=UserRole.STUDENT, coursemodel__code=course.code).distinct()
-#             course_students.append({
-#                 "course": course,
-#                 "students": students
-#             })
-#
-#         return render(
-#             request,
-#             "SchedulerApp/instructor/instructor_student_list.html",
-#             {
-#                 "user": instructor,
-#                 "course_students": course_students
-#             }
-#         )
-
 
 class InstructorStudentCreateView(View):
     def get(self, request, course_id):
@@ -1039,85 +991,6 @@ class InstructorStudentCreateView(View):
 
     def post(self, request, course_id):
         return HttpResponse("Student created")
-#
-# class InstructorStudentEditView(View):
-#     required_role = UserRole.INSTRUCTOR
-#
-#     def _load_user(self, request):
-#         print("SESSION CONTENTS:", dict(request.session))  # 🔥 PRINT EVERYTHING
-#
-#         user_id = request.session.get("user_id")
-#         if not user_id:
-#             print("[LOAD USER] No user_id in session.")
-#             return None
-#
-#         try:
-#             user = UserModel.objects.get(pk=user_id)
-#             print(f"[LOAD USER] Loaded: {user.email}, role={user.role}")
-#             return user
-#         except UserModel.DoesNotExist:
-#             print("[LOAD USER] User not found in DB.")
-#             return None
-#
-#     def get(self, request, course_id, student_id):
-#         user = self._load_user(request)
-#         request.user_obj = user  # optional if your code still uses user_obj
-#
-#         user = User.get_by_id(request.session.get("user_id"))
-#
-#         print(user)
-#
-#         if not user or user.role != UserRole.INSTRUCTOR:
-#             return HttpResponseForbidden("Only Instructors can view this page.")
-#
-#         student = UserModel.objects.filter(pk=student_id, role=UserRole.STUDENT).first()
-#         print("Found student:", student)
-#         if not student:
-#             return HttpResponse("Student not found", status=404)
-#
-#         return render(
-#             request,
-#             "SchedulerApp/instructor/edit_student.html",
-#             {"user": user, "student": student, "course_id": course_id}
-#         )
-#
-#     def post(self, request, course_id, student_id):
-#
-#         # Load and attach user_obj for POST
-#         user = self._load_user(request)
-#         request.user_obj = user
-#
-#         # Enforce instructor-only
-#         # if not self._check_instructor(user):
-#         #     return HttpResponseForbidden("Only Instructor 2")
-#
-#         email = request.POST.get("email", "").strip()
-#         first_name = request.POST.get("first_name", "").strip()
-#         last_name = request.POST.get("last_name", "").strip()
-#
-#         if not email or not first_name or not last_name:
-#             return render_error("This field is required")
-#
-#         instructor = Instructor(
-#             email=request.user_obj.email,
-#             first_name=request.user_obj.first_name,
-#             last_name=request.user_obj.last_name
-#         )
-#
-#         result = instructor.edit_student_data(
-#             student_id,
-#             {
-#                 "email": email,
-#                 "first_name": first_name,
-#                 "last_name": last_name
-#             }
-#         )
-#
-#         if "Error" in result:
-#             return render_error(result)
-#
-#         return redirect(f"/instructor/courses/{course_id}/students/")
-
 
 """
 Instructor Student Management Views
@@ -1125,36 +998,48 @@ Handles course selection, student upload, and student editing
 """
 
 
+
 class InstructorHomeView(View):
-    """
-    Instructor dashboard - shows all courses taught by instructor
-    """
     required_role = UserRole.INSTRUCTOR
 
     def get(self, request):
+        # Ensure user is logged in
+        user_id = request.session.get("user_id")
+        if not user_id:
+            return redirect("login")
 
-        # 🔥 Load user object manually (NOT recommended long-term, but works)
-        if not hasattr(request, "user_obj"):
-            user_id = request.session.get("user_id")
-            if user_id:
-                request.user_obj = UserModel.objects.get(id=user_id)
-            else:
-                return redirect("login")
+        try:
+            user = UserModel.objects.get(id=user_id)
+        except UserModel.DoesNotExist:
+            return redirect("login")
 
-        # Now you can safely use request.user_obj
-        instructor_courses = CourseModel.objects.filter(
-            instructorId=request.user_obj.id
-        )
+        # Override request.user so all views can use it
+        request.user = user
+
+        # Debug printing
+        print("SESSION DATA:")
+        for key, value in request.session.items():
+            print(f"{key}: {value}")
+
+        print("USER INFO:")
+        print(f"id: {request.user.id}")
+        print(f"email: {request.user.email}")
+        print(f"role: {request.user.role}")
+        print(f"first_name: {request.user.first_name}")
+        print(f"last_name: {request.user.last_name}")
+
+        # Get courses taught by instructor
+        instructor_courses = CourseModel.objects.filter(instructorId=request.user.id)
+        print(f"Found {instructor_courses.count()} courses for instructor {request.user.id}")
 
         return render(
             request,
             "SchedulerApp/instructor/instructor_home.html",
             {
-                "user": request.user_obj,
+                "user": request.user,
                 "courses": instructor_courses
             }
         )
-
 
 
 class InstructorStudentManageView(View):
@@ -1164,36 +1049,72 @@ class InstructorStudentManageView(View):
     required_role = UserRole.INSTRUCTOR
 
     def get(self, request, course_id):
-        # Verify instructor owns course
+        # Ensure user is loaded from session if not authenticated
+        if not hasattr(request, "user") or request.user.is_anonymous:
+            user_id = request.session.get("user_id")
+            user_role = request.session.get("user_role")
+            user_email = request.session.get("user_email")
+
+            if not user_id:
+                return redirect("login")
+
+            request.user = UserModel.objects.get(id=user_id)
+            print("Loaded user from session:")
+            print(f"ID: {request.user.id}")
+            print(f"Email: {request.user.email}")
+            print(f"Role: {request.user.role}")
+            print(f"First name: {request.user.first_name}")
+            print(f"Last name: {request.user.last_name}")
+
+        # Print session data
+        print("SESSION DATA:")
+        for key, value in request.session.items():
+            print(f"{key}: {value}")
+
+        # Try to get the course
         try:
             course = CourseModel.objects.get(code=course_id)
-            if course.instructorId != request.user_obj.id:
+            print(f"Course found: code={course.code}, instructorId={course.instructorId}")
+
+            # Compare IDs safely
+            if int(course.instructorId) != int(request.user.id):
+                print(f"Forbidden: instructorId={course.instructorId} != user.id={request.user.id}")
                 return HttpResponseForbidden("You can only manage students for your own courses")
+
         except CourseModel.DoesNotExist:
             return HttpResponse("Course not found", status=404)
 
+        # If everything is fine, render the page
         return render(
             request,
             "SchedulerApp/instructor/manage_students.html",
             {
-                "user": request.user_obj,
+                "user": request.user,
                 "course": course,
                 "course_id": course_id
             }
         )
 
 
+
 class InstructorStudentUploadView(View):
     """
-    Upload student data from .txt file with @uwm.edu emails
+    Upload student data from .txt file.
+    Creates new Student users with default password " " if they don't already exist.
     """
     required_role = UserRole.INSTRUCTOR
 
     def get(self, request, course_id):
+        if not hasattr(request, "user") or request.user.is_anonymous:
+            user_id = request.session.get("user_id")
+            if not user_id:
+                return redirect("login")
+            request.user = UserModel.objects.get(id=user_id)
+
         # Verify instructor owns course
         try:
             course = CourseModel.objects.get(code=course_id)
-            if course.instructorId != request.user_obj.id:
+            if int(course.instructorId) != int(request.user.id):
                 return HttpResponseForbidden("You can only upload students for your own courses")
         except CourseModel.DoesNotExist:
             return HttpResponse("Course not found", status=404)
@@ -1201,98 +1122,77 @@ class InstructorStudentUploadView(View):
         return render(
             request,
             "SchedulerApp/instructor/upload_students.html",
-            {
-                "user": request.user_obj,
-                "course": course,
-                "course_id": course_id
-            }
+            {"user": request.user, "course": course, "course_id": course_id}
         )
 
     def post(self, request, course_id):
+        if not hasattr(request, "user") or request.user.is_anonymous:
+            user_id = request.session.get("user_id")
+            if not user_id:
+                return redirect("login")
+            request.user = UserModel.objects.get(id=user_id)
+
         # Verify instructor owns course
         try:
             course = CourseModel.objects.get(code=course_id)
-            if course.instructorId != request.user_obj.id:
+            if int(course.instructorId) != int(request.user.id):
                 return HttpResponseForbidden("You can only upload students for your own courses")
         except CourseModel.DoesNotExist:
             return HttpResponse("Course not found", status=404)
 
-        # Get uploaded file
-        uploaded_file = request.FILES.get('student_file')
-
+        uploaded_file = request.FILES.get("student_file")
         if not uploaded_file:
             return render(
                 request,
                 "SchedulerApp/instructor/upload_students.html",
-                {
-                    "user": request.user_obj,
-                    "course": course,
-                    "course_id": course_id,
-                    "error": "No file uploaded"
-                }
+                {"user": request.user, "course": course, "course_id": course_id, "error": "No file uploaded"}
             )
 
-        # Check file extension
-        if not uploaded_file.name.endswith('.txt'):
+        if not uploaded_file.name.endswith(".txt"):
             return render(
                 request,
                 "SchedulerApp/instructor/upload_students.html",
-                {
-                    "user": request.user_obj,
-                    "course": course,
-                    "course_id": course_id,
-                    "error": "Please upload a .txt file"
-                }
+                {"user": request.user, "course": course, "course_id": course_id, "error": "Please upload a .txt file"}
             )
 
-        # Read file and parse emails
         try:
-            content = uploaded_file.read().decode('utf-8')
-            emails = [line.strip() for line in content.split('\n') if line.strip()]
+            content = uploaded_file.read().decode("utf-8")
+            emails = [line.strip() for line in content.split("\n") if line.strip()]
 
-            # Convert emails to student data format
-            student_list = []
+            created = []
+            skipped = []
+
             for email in emails:
-                if '@uwm.edu' not in email.lower():
+                email = email.lower()
+                if UserModel.objects.filter(email=email).exists():
+                    skipped.append(email)
                     continue
 
-                # Extract name from email (e.g., john.doe@uwm.edu -> John Doe)
-                name_part = email.split('@')[0]
-                name_parts = name_part.replace('.', ' ').replace('_', ' ').split()
+                # Use default first_name, last_name, password as " "
+                new_student = UserModel(
+                    email=email,
+                    first_name=" ",
+                    last_name=" ",
+                    role=UserRole.STUDENT,
+                    password=" "
+                )
+                new_student.save()
+                created.append(email)
 
-                if len(name_parts) >= 2:
-                    first_name = name_parts[0].capitalize()
-                    last_name = ' '.join([part.capitalize() for part in name_parts[1:]])
-                elif len(name_parts) == 1:
-                    first_name = name_parts[0].capitalize()
-                    last_name = "Student"
-                else:
-                    first_name = "Unknown"
-                    last_name = "Student"
-
-                student_list.append({
-                    "email": email.lower(),
-                    "first_name": first_name,
-                    "last_name": last_name
-                })
-
-            # Use Instructor domain class to upload
-            instructor = Instructor(
-                email=request.user_obj.email,
-                first_name=request.user_obj.first_name,
-                last_name=request.user_obj.last_name
-            )
-
-            results = instructor.upload_student_data(student_list)
+            message = f"Created {len(created)} student(s). Skipped {len(skipped)} existing email(s)."
 
             return render(
                 request,
                 "SchedulerApp/instructor/upload_students.html",
                 {
-                    "user": request.user_obj,
+                    "user": request.user,
                     "course": course,
                     "course_id": course_id,
-                    "results": results
+                    "results": {
+                        "created": created,
+                        "skipped": skipped,
+                        "message": message
+                    }
                 }
             )
 
@@ -1300,70 +1200,92 @@ class InstructorStudentUploadView(View):
             return render(
                 request,
                 "SchedulerApp/instructor/upload_students.html",
-                {
-                    "user": request.user_obj,
-                    "course": course,
-                    "course_id": course_id,
-                    "error": f"Error processing file: {str(e)}"
-                }
+                {"user": request.user, "course": course, "course_id": course_id,
+                 "error": f"Error processing file: {str(e)}"}
             )
 
 
 class InstructorStudentListView(View):
     """
     List all students in a course for editing
-    Shows only students enrolled in the specific course
     """
     required_role = UserRole.INSTRUCTOR
 
     def get(self, request, course_id):
+        # Load user from session if not authenticated
+        if not hasattr(request, "user") or request.user.is_anonymous:
+            user_id = request.session.get("user_id")
+            if not user_id:
+                return redirect("login")
+            request.user = UserModel.objects.get(id=user_id)
+            print("Loaded user from session (GET - Student List):")
+            print(f"ID: {request.user.id}, Email: {request.user.email}, Role: {request.user.role}")
+
+        print("SESSION DATA (GET - Student List):")
+        for key, value in request.session.items():
+            print(f"{key}: {value}")
+
         # Verify instructor owns course
         try:
             course = CourseModel.objects.get(code=course_id)
-            if course.instructorId != request.user_obj.id:
+            print(f"Course found: code={course.code}, instructorId={course.instructorId}")
+            if int(course.instructorId) != int(request.user.id):
+                print(f"Forbidden: instructorId={course.instructorId} != user.id={request.user.id}")
                 return HttpResponseForbidden("You can only view students in your own courses")
         except CourseModel.DoesNotExist:
             return HttpResponse("Course not found", status=404)
 
-        # Get all students (in future, filter by course enrollment)
-        # For now, show all students - you can add enrollment filtering later
-        students = UserModel.objects.filter(role=UserRole.STUDENT).order_by('last_name', 'first_name')
+        # Get all students for this course
+        students = UserModel.objects.filter(
+            student_course_assignments__course=course
+        ).order_by('last_name', 'first_name')
 
         return render(
             request,
             "SchedulerApp/instructor/student_list.html",
             {
-                "user": request.user_obj,
+                "user": request.user,
                 "course": course,
                 "students": students,
                 "course_id": course_id
             }
         )
 
-
 class InstructorStudentEditView(View):
     """
-    Edit individual student data (including password reset)
+    Edit only the student's password
     """
     required_role = UserRole.INSTRUCTOR
 
+    def get_user_from_session(self, request):
+        user_id = request.session.get("user_id")
+        if not user_id:
+            return None
+        try:
+            return UserModel.objects.get(id=user_id)
+        except UserModel.DoesNotExist:
+            return None
+
     def get(self, request, course_id, student_id):
+        user = self.get_user_from_session(request)
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can perform this action.")
+
         # Verify instructor owns course
         try:
             course = CourseModel.objects.get(code=course_id)
-            if course.instructorId != request.user_obj.id:
+            if int(course.instructorId) != int(user.id):
                 return HttpResponseForbidden("You can only edit students in your own courses")
         except CourseModel.DoesNotExist:
             return HttpResponse("Course not found", status=404)
 
-        # Get student
         student = get_object_or_404(UserModel, pk=student_id, role=UserRole.STUDENT)
 
         return render(
             request,
             "SchedulerApp/instructor/edit_student.html",
             {
-                "user": request.user_obj,
+                "user": user,
                 "student": student,
                 "course": course,
                 "course_id": course_id
@@ -1371,50 +1293,74 @@ class InstructorStudentEditView(View):
         )
 
     def post(self, request, course_id, student_id):
+        user = self.get_user_from_session(request)
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can perform this action.")
+
         # Verify instructor owns course
         try:
             course = CourseModel.objects.get(code=course_id)
-            if course.instructorId != request.user_obj.id:
+            if int(course.instructorId) != int(user.id):
                 return HttpResponseForbidden("You can only edit students in your own courses")
         except CourseModel.DoesNotExist:
             return HttpResponse("Course not found", status=404)
 
-        # Get form data
-        email = request.POST.get("email", "").strip()
-        first_name = request.POST.get("first_name", "").strip()
-        last_name = request.POST.get("last_name", "").strip()
+        # Get the student
+        student = get_object_or_404(UserModel, pk=student_id, role=UserRole.STUDENT)
+
+        # Get password from form
         password = request.POST.get("password", "").strip()
+        if not password:
+            return render(
+                request,
+                "SchedulerApp/instructor/edit_student.html",
+                {
+                    "user": user,
+                    "course": course,
+                    "course_id": course_id,
+                    "student": student,
+                    "error": "Password is required"
+                }
+            )
 
-        # Validate required fields
-        if not email or not first_name or not last_name:
-            return render_error("This field is required")
-
-
-        # Use Instructor domain class to update
-        instructor = Instructor(
-            email=request.user_obj.email,
-            first_name=request.user_obj.first_name,
-            last_name=request.user_obj.last_name
-        )
+        # Update student with password + existing fields
+        instructor = Instructor(email=user.email, first_name=user.first_name, last_name=user.last_name)
 
         updated_data = {
-            "email": email,
-            "first_name": first_name,
-            "last_name": last_name
+            "password": password,
+            "email": student.email,
+            "first_name": student.first_name,
+            "last_name": student.last_name
         }
-
-        # Add password if provided
-        if password:
-            updated_data["password"] = password
 
         result = instructor.edit_student_data(student_id, updated_data)
 
-        # Check for errors
         if "Error" in result:
-            return render_error(result.replace("Error: ", ""))
+            return render(
+                request,
+                "SchedulerApp/instructor/edit_student.html",
+                {
+                    "user": user,
+                    "course": course,
+                    "course_id": course_id,
+                    "student": student,
+                    "error": result.replace("Error: ", "")
+                }
+            )
 
-        # Success - redirect to student list
-        return redirect(f"/instructor/courses/{course_id}/students/")
+        # Success
+        return render(
+            request,
+            "SchedulerApp/instructor/edit_student.html",
+            {
+                "user": user,
+                "course": course,
+                "course_id": course_id,
+                "student": student,
+                "success": "Password updated successfully!"
+            }
+        )
+
 
 class InstructorReportTardyView(View):
     def get(self, request):
