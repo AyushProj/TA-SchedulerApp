@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from classes.Admin import Administrator
 from classes.TA import TA
+from classes.Instructor import Instructor
 from classes.Course import Course
 from classes.User import User
 from classes.Office_hours import Office_hours
@@ -964,7 +965,13 @@ class TARecordAttendanceView(View):
 
 class InstructorHomeView(View):
     def get(self, request):
-        return HttpResponse("Instructor home")
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only Instructors can access this page.")
+
+        return render(request, "SchedulerApp/instructor/instructor_home.html", {"user": user})
+
 
 
 class InstructorOfficeHoursView(View):
@@ -989,10 +996,41 @@ class InstructorOfficeHourApproveView(View):
     def get(self, request, course_id, hour_id):
         return HttpResponse("Approve OH")
 
-
 class InstructorStudentListView(View):
-    def get(self, request, course_id):
-        return HttpResponse("Student list")
+    def get(self, request):
+        # Load logged-in user
+        user_id = request.session.get("user_id")
+        if not user_id:
+            return HttpResponseForbidden("You must be logged in.")
+
+        try:
+            instructor = UserModel.objects.get(pk=user_id)
+        except UserModel.DoesNotExist:
+            return HttpResponseForbidden("Instructor not found.")
+
+        if instructor.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can access this page.")
+
+        # Get all courses taught by this instructor
+        courses = CourseModel.objects.filter(instructorId=instructor.id)
+
+        # Build list of students per course
+        course_students = []
+        for course in courses:
+            students = UserModel.objects.filter(role=UserRole.STUDENT, coursemodel__code=course.code).distinct()
+            course_students.append({
+                "course": course,
+                "students": students
+            })
+
+        return render(
+            request,
+            "SchedulerApp/instructor/instructor_student_list.html",
+            {
+                "user": instructor,
+                "course_students": course_students
+            }
+        )
 
 
 class InstructorStudentCreateView(View):
@@ -1002,13 +1040,83 @@ class InstructorStudentCreateView(View):
     def post(self, request, course_id):
         return HttpResponse("Student created")
 
-
 class InstructorStudentEditView(View):
+    required_role = UserRole.INSTRUCTOR
+
+    def _load_user(self, request):
+        print("SESSION CONTENTS:", dict(request.session))  # 🔥 PRINT EVERYTHING
+
+        user_id = request.session.get("user_id")
+        if not user_id:
+            print("[LOAD USER] No user_id in session.")
+            return None
+
+        try:
+            user = UserModel.objects.get(pk=user_id)
+            print(f"[LOAD USER] Loaded: {user.email}, role={user.role}")
+            return user
+        except UserModel.DoesNotExist:
+            print("[LOAD USER] User not found in DB.")
+            return None
+
     def get(self, request, course_id, student_id):
-        return HttpResponse("Edit student")
+        user = self._load_user(request)
+        request.user_obj = user  # optional if your code still uses user_obj
+
+        user = User.get_by_id(request.session.get("user_id"))
+
+        print(user)
+
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only Instructors can view this page.")
+
+        student = UserModel.objects.filter(pk=student_id, role=UserRole.STUDENT).first()
+        print("Found student:", student)
+        if not student:
+            return HttpResponse("Student not found", status=404)
+
+        return render(
+            request,
+            "SchedulerApp/instructor/edit_student.html",
+            {"user": user, "student": student, "course_id": course_id}
+        )
 
     def post(self, request, course_id, student_id):
-        return HttpResponse("Saved student")
+
+        # Load and attach user_obj for POST
+        user = self._load_user(request)
+        request.user_obj = user
+
+        # Enforce instructor-only
+        # if not self._check_instructor(user):
+        #     return HttpResponseForbidden("Only Instructor 2")
+
+        email = request.POST.get("email", "").strip()
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
+
+        if not email or not first_name or not last_name:
+            return render_error("This field is required")
+
+        instructor = Instructor(
+            email=request.user_obj.email,
+            first_name=request.user_obj.first_name,
+            last_name=request.user_obj.last_name
+        )
+
+        result = instructor.edit_student_data(
+            student_id,
+            {
+                "email": email,
+                "first_name": first_name,
+                "last_name": last_name
+            }
+        )
+
+        if "Error" in result:
+            return render_error(result)
+
+        return redirect(f"/instructor/courses/{course_id}/students/")
 
 
 class InstructorReportTardyView(View):

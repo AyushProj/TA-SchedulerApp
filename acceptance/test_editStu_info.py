@@ -1,7 +1,8 @@
 from django.test import TestCase, Client
 from SchedulerApp.models import UserModel, UserRole, CourseModel
 
-
+#IMPORTANT
+#going to change this to password change as we already tested these
 class TestInstructorEditStuInfo(TestCase):
 
     def setUp(self):
