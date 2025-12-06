@@ -146,6 +146,7 @@ path(
 
     # STUDENT
     path("student/", views.StudentHomeView.as_view(), name="student_home"),
+    path("student/setup/", views.SetupView.as_view(), name="setup"),
     path("student/office_hours/", views.StudentOfficeHourView.as_view(), name="student_office_hours"),
     path(
         "student/reservations/",

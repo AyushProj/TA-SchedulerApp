@@ -1,4 +1,3 @@
-
 from django.views import View
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
@@ -104,6 +103,11 @@ class LoginView(View):
         request.session["user_role"] = user.role
         request.session["user_email"] = user.email
 
+        # Check if student needs to complete setup (no name)
+        if user.role == UserRole.STUDENT:
+            if not user.first_name or not user.last_name:
+                return redirect("setup")  # Redirect to setup page
+
         # Redirect based on role
         if user.role == UserRole.TA:
             return redirect("ta_home")
@@ -115,7 +119,6 @@ class LoginView(View):
             return redirect("instructor_home")
 
         else: return redirect("student_home")
-
 
 
 
@@ -1575,6 +1578,69 @@ class StudentUpcomingReservationView(View):
         }
         return render(request, "SchedulerApp/student/my_reservations.html", context)
 
+class SetupView(View):
+    def _get_logged_in_user(self, request):
+        user_id = request.session.get("user_id")
+        if not user_id:
+            return None
+        return UserModel.objects.filter(pk=user_id).first()
+
+    def get(self, request):
+        user = self._get_logged_in_user(request)
+        if not user:
+            return redirect("login")
+
+        # If user already has a name, redirect to home
+        if user.first_name and user.last_name:
+            return redirect("/")
+
+        return render(
+            request,
+            "SchedulerApp/student/setup.html",
+            {"user": user},
+        )
+
+    def post(self, request):
+        user = self._get_logged_in_user(request)
+        if not user:
+            return redirect("login")
+
+        first = request.POST.get("first_name", "").strip()
+        last = request.POST.get("last_name", "").strip()
+        password = request.POST.get("password", "").strip()
+        confirm_password = request.POST.get("confirm_password", "").strip()
+
+        errors = {}
+        if not first:
+            errors["first_name"] = "First name is required."
+        if not last:
+            errors["last_name"] = "Last name is required."
+        if not password:
+            errors["password"] = "Password is required."
+        if not confirm_password:
+            errors["confirm_password"] = "Please confirm your password."
+        if password and confirm_password and password != confirm_password:
+            errors["confirm_password"] = "Passwords do not match."
+
+        if errors:
+            return render(
+                request,
+                "SchedulerApp/student/setup.html",
+                {
+                    "user": user,
+                    "errors": errors,
+                    "old": request.POST,
+                },
+            )
+
+        # Save the name
+        user.first_name = first
+        user.last_name = last
+        user.password = password
+        user.save()
+
+        # Redirect to home
+        return redirect("/")
 # =============================================================================
 # RESERVATIONS
 # =============================================================================
