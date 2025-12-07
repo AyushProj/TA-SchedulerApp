@@ -996,9 +996,6 @@ class InstructorStudentCreateView(View):
 Instructor Student Management Views
 Handles course selection, student upload, and student editing
 """
-
-
-
 class InstructorHomeView(View):
     required_role = UserRole.INSTRUCTOR
 
@@ -1008,9 +1005,12 @@ class InstructorHomeView(View):
         if not user_id:
             return redirect("login")
 
-        try:
-            user = UserModel.objects.get(id=user_id)
-        except UserModel.DoesNotExist:
+        # Create instructor instance for database access
+        instructor = Instructor()
+
+        # Get user from database
+        user = instructor.get_user_by_id(user_id)
+        if not user:
             return redirect("login")
 
         # Override request.user so all views can use it
@@ -1029,7 +1029,7 @@ class InstructorHomeView(View):
         print(f"last_name: {request.user.last_name}")
 
         # Get courses taught by instructor
-        instructor_courses = CourseModel.objects.filter(instructorId=request.user.id)
+        instructor_courses = instructor.get_instructor_courses_by_id(request.user.id)
         print(f"Found {instructor_courses.count()} courses for instructor {request.user.id}")
 
         return render(
@@ -1049,6 +1049,9 @@ class InstructorStudentManageView(View):
     required_role = UserRole.INSTRUCTOR
 
     def get(self, request, course_id):
+        # Create instructor instance for database access
+        instructor = Instructor()
+
         # Ensure user is loaded from session if not authenticated
         if not hasattr(request, "user") or request.user.is_anonymous:
             user_id = request.session.get("user_id")
@@ -1058,7 +1061,10 @@ class InstructorStudentManageView(View):
             if not user_id:
                 return redirect("login")
 
-            request.user = UserModel.objects.get(id=user_id)
+            request.user = instructor.get_user_by_id(user_id)
+            if not request.user:
+                return redirect("login")
+
             print("Loaded user from session:")
             print(f"ID: {request.user.id}")
             print(f"Email: {request.user.email}")
@@ -1072,17 +1078,16 @@ class InstructorStudentManageView(View):
             print(f"{key}: {value}")
 
         # Try to get the course
-        try:
-            course = CourseModel.objects.get(code=course_id)
-            print(f"Course found: code={course.code}, instructorId={course.instructorId}")
-
-            # Compare IDs safely
-            if int(course.instructorId) != int(request.user.id):
-                print(f"Forbidden: instructorId={course.instructorId} != user.id={request.user.id}")
-                return HttpResponseForbidden("You can only manage students for your own courses")
-
-        except CourseModel.DoesNotExist:
+        course = instructor.get_course_by_code(course_id)
+        if not course:
             return HttpResponse("Course not found", status=404)
+
+        print(f"Course found: code={course.code}, instructorId={course.instructorId}")
+
+        # Compare IDs safely
+        if not instructor.check_course_ownership(course, request.user.id):
+            print(f"Forbidden: instructorId={course.instructorId} != user.id={request.user.id}")
+            return HttpResponseForbidden("You can only manage students for your own courses")
 
         # If everything is fine, render the page
         return render(
@@ -1096,7 +1101,6 @@ class InstructorStudentManageView(View):
         )
 
 
-
 class InstructorStudentUploadView(View):
     """
     Upload student data from .txt file.
@@ -1105,19 +1109,24 @@ class InstructorStudentUploadView(View):
     required_role = UserRole.INSTRUCTOR
 
     def get(self, request, course_id):
+        # Create instructor instance for database access
+        instructor = Instructor()
+
         if not hasattr(request, "user") or request.user.is_anonymous:
             user_id = request.session.get("user_id")
             if not user_id:
                 return redirect("login")
-            request.user = UserModel.objects.get(id=user_id)
+            request.user = instructor.get_user_by_id(user_id)
+            if not request.user:
+                return redirect("login")
 
         # Verify instructor owns course
-        try:
-            course = CourseModel.objects.get(code=course_id)
-            if int(course.instructorId) != int(request.user.id):
-                return HttpResponseForbidden("You can only upload students for your own courses")
-        except CourseModel.DoesNotExist:
+        course = instructor.get_course_by_code(course_id)
+        if not course:
             return HttpResponse("Course not found", status=404)
+
+        if not instructor.check_course_ownership(course, request.user.id):
+            return HttpResponseForbidden("You can only upload students for your own courses")
 
         return render(
             request,
@@ -1126,19 +1135,24 @@ class InstructorStudentUploadView(View):
         )
 
     def post(self, request, course_id):
+        # Create instructor instance for database access
+        instructor = Instructor()
+
         if not hasattr(request, "user") or request.user.is_anonymous:
             user_id = request.session.get("user_id")
             if not user_id:
                 return redirect("login")
-            request.user = UserModel.objects.get(id=user_id)
+            request.user = instructor.get_user_by_id(user_id)
+            if not request.user:
+                return redirect("login")
 
         # Verify instructor owns course
-        try:
-            course = CourseModel.objects.get(code=course_id)
-            if int(course.instructorId) != int(request.user.id):
-                return HttpResponseForbidden("You can only upload students for your own courses")
-        except CourseModel.DoesNotExist:
+        course = instructor.get_course_by_code(course_id)
+        if not course:
             return HttpResponse("Course not found", status=404)
+
+        if not instructor.check_course_ownership(course, request.user.id):
+            return HttpResponseForbidden("You can only upload students for your own courses")
 
         uploaded_file = request.FILES.get("student_file")
         if not uploaded_file:
@@ -1164,20 +1178,16 @@ class InstructorStudentUploadView(View):
 
             for email in emails:
                 email = email.lower()
-                if UserModel.objects.filter(email=email).exists():
+                if instructor.check_student_exists_by_email(email):
                     skipped.append(email)
                     continue
 
-                # Use default first_name, last_name, password as " "
-                new_student = UserModel(
-                    email=email,
-                    first_name=" ",
-                    last_name=" ",
-                    role=UserRole.STUDENT,
-                    password=" "
-                )
-                new_student.save()
-                created.append(email)
+                # Create new student user
+                new_student = instructor.create_student_user(email, " ", " ", " ")
+                if new_student:
+                    created.append(email)
+                else:
+                    skipped.append(email)
 
             message = f"Created {len(created)} student(s). Skipped {len(skipped)} existing email(s)."
 
@@ -1212,12 +1222,17 @@ class InstructorStudentListView(View):
     required_role = UserRole.INSTRUCTOR
 
     def get(self, request, course_id):
+        # Create instructor instance for database access
+        instructor = Instructor()
+
         # Load user from session if not authenticated
         if not hasattr(request, "user") or request.user.is_anonymous:
             user_id = request.session.get("user_id")
             if not user_id:
                 return redirect("login")
-            request.user = UserModel.objects.get(id=user_id)
+            request.user = instructor.get_user_by_id(user_id)
+            if not request.user:
+                return redirect("login")
             print("Loaded user from session (GET - Student List):")
             print(f"ID: {request.user.id}, Email: {request.user.email}, Role: {request.user.role}")
 
@@ -1226,19 +1241,18 @@ class InstructorStudentListView(View):
             print(f"{key}: {value}")
 
         # Verify instructor owns course
-        try:
-            course = CourseModel.objects.get(code=course_id)
-            print(f"Course found: code={course.code}, instructorId={course.instructorId}")
-            if int(course.instructorId) != int(request.user.id):
-                print(f"Forbidden: instructorId={course.instructorId} != user.id={request.user.id}")
-                return HttpResponseForbidden("You can only view students in your own courses")
-        except CourseModel.DoesNotExist:
+        course = instructor.get_course_by_code(course_id)
+        if not course:
             return HttpResponse("Course not found", status=404)
 
+        print(f"Course found: code={course.code}, instructorId={course.instructorId}")
+
+        if not instructor.check_course_ownership(course, request.user.id):
+            print(f"Forbidden: instructorId={course.instructorId} != user.id={request.user.id}")
+            return HttpResponseForbidden("You can only view students in your own courses")
+
         # Get all students for this course
-        students = UserModel.objects.filter(
-            student_course_assignments__course=course
-        ).order_by('last_name', 'first_name')
+        students = instructor.get_students_in_course(course)
 
         return render(
             request,
@@ -1251,6 +1265,7 @@ class InstructorStudentListView(View):
             }
         )
 
+
 class InstructorStudentEditView(View):
     """
     Edit only the student's password
@@ -1261,25 +1276,31 @@ class InstructorStudentEditView(View):
         user_id = request.session.get("user_id")
         if not user_id:
             return None
-        try:
-            return UserModel.objects.get(id=user_id)
-        except UserModel.DoesNotExist:
-            return None
+
+        # Use instructor instance to get user
+        instructor = Instructor()
+        return instructor.get_user_by_id(user_id)
 
     def get(self, request, course_id, student_id):
         user = self.get_user_from_session(request)
         if not user or user.role != UserRole.INSTRUCTOR:
             return HttpResponseForbidden("Only instructors can perform this action.")
 
+        # Create instructor instance for database access
+        instructor = Instructor()
+
         # Verify instructor owns course
-        try:
-            course = CourseModel.objects.get(code=course_id)
-            if int(course.instructorId) != int(user.id):
-                return HttpResponseForbidden("You can only edit students in your own courses")
-        except CourseModel.DoesNotExist:
+        course = instructor.get_course_by_code(course_id)
+        if not course:
             return HttpResponse("Course not found", status=404)
 
-        student = get_object_or_404(UserModel, pk=student_id, role=UserRole.STUDENT)
+        if not instructor.check_course_ownership(course, user.id):
+            return HttpResponseForbidden("You can only edit students in your own courses")
+
+        # Get student
+        student = instructor.get_student_by_id(student_id)
+        if not student:
+            return HttpResponse("Student not found", status=404)
 
         return render(
             request,
@@ -1297,16 +1318,21 @@ class InstructorStudentEditView(View):
         if not user or user.role != UserRole.INSTRUCTOR:
             return HttpResponseForbidden("Only instructors can perform this action.")
 
+        # Create instructor instance for database access
+        instructor_obj = Instructor(email=user.email, first_name=user.first_name, last_name=user.last_name)
+
         # Verify instructor owns course
-        try:
-            course = CourseModel.objects.get(code=course_id)
-            if int(course.instructorId) != int(user.id):
-                return HttpResponseForbidden("You can only edit students in your own courses")
-        except CourseModel.DoesNotExist:
+        course = instructor_obj.get_course_by_code(course_id)
+        if not course:
             return HttpResponse("Course not found", status=404)
 
+        if not instructor_obj.check_course_ownership(course, user.id):
+            return HttpResponseForbidden("You can only edit students in your own courses")
+
         # Get the student
-        student = get_object_or_404(UserModel, pk=student_id, role=UserRole.STUDENT)
+        student = instructor_obj.get_student_by_id(student_id)
+        if not student:
+            return HttpResponse("Student not found", status=404)
 
         # Get password from form
         password = request.POST.get("password", "").strip()
@@ -1324,8 +1350,6 @@ class InstructorStudentEditView(View):
             )
 
         # Update student with password + existing fields
-        instructor = Instructor(email=user.email, first_name=user.first_name, last_name=user.last_name)
-
         updated_data = {
             "password": password,
             "email": student.email,
@@ -1333,7 +1357,7 @@ class InstructorStudentEditView(View):
             "last_name": student.last_name
         }
 
-        result = instructor.edit_student_data(student_id, updated_data)
+        result = instructor_obj.edit_student_data(student_id, updated_data)
 
         if "Error" in result:
             return render(
