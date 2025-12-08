@@ -28,8 +28,8 @@ class Instructor(Staff):
             email=email,
             first_name=first_name,
             last_name=last_name,
-            password="pass",  # placeholder
-            role=UserRole.INSTRUCTOR,
+            password="pass",
+            role=UserRole.INSTRUCTOR
         )
 
     # ------------------------------------------------------------------
@@ -41,30 +41,22 @@ class Instructor(Staff):
             if not instructor_record:
                 return "Error: Instructor not found"
 
-            # Find a course for this instructor
-            course = CourseModel.objects.filter(
-                instructorId=instructor_record.id
-            ).first()
-            if not course:
-                return "Error: No course available"
+            try:
+                course = CourseModel.objects.first()
 
-            # Create office hour
-            office_hour = OfficeHourModel.objects.create(
-                staff_id=instructor_record,
-                day_of_week="M",  # could be parameterized later
-                start_time=start,
-                end_time=end,
-                location=software,
-                status="APPROVED",
-            )
+                if not course:
+                    return "Error: No course available"
 
-            # Link course ↔ office hour
-            CourseOfficeHourAssignmentModel.objects.create(
-                course=course,
-                office_hour=office_hour,
-            )
-
-            return "Successfully proposed office hours"
+                OfficeHourModel.objects.create(
+                    staff_id=instructor_record,
+                    day_of_week="M",
+                    start_time=start,
+                    end_time=end,
+                    location=software,
+                    status="APPROVED",
+                )
+            except Exception as e:
+                return f"Error: Failed to create office hour - {str(e)}"
 
         except Exception as e:
             return f"Error: {str(e)}"
@@ -73,38 +65,35 @@ class Instructor(Staff):
     # VIEW MEETING TIMES
     # ------------------------------------------------------------------
     def view_meeting_times(self, course_id):
+        """
+        View approved office hours for a course.
+        Updated to work with course code (IntegerField primary key).
+        """
         try:
             course = CourseModel.objects.filter(code=course_id).first()
             if not course:
                 return []
 
-            instructor_record = UserModel.objects.filter(
-                id=course.instructorId
-            ).first()
-            if not instructor_record:
-                return []
+            # Get office hours through the many-to-many relationship
+            office_hours = course.office_hours.filter(status="APPROVED")
 
-            office_hours = OfficeHourModel.objects.filter(
-                staff_id=instructor_record,
-                status="APPROVED",
-            )
             return list(office_hours)
 
         except Exception:
             return []
 
     def view_all_staff_office_hours(self, course_id):
+        """
+        View all staff office hours for a course.
+        Updated to work with course code.
+        """
         try:
             course = CourseModel.objects.filter(code=course_id).first()
             if not course:
                 return []
 
-            assignments = CourseOfficeHourAssignmentModel.objects.filter(
-                course=course
-            ).select_related("office_hour")
-
-            return [a.office_hour for a in assignments]
-
+            # Get all office hours through the many-to-many relationship
+            return list(course.office_hours.all())
         except Exception:
             return []
 
@@ -114,10 +103,15 @@ class Instructor(Staff):
     def view_upcoming_reservations(self):
         now = timezone.now()
         try:
-            instructor_record = UserModel.objects.filter(
-                email=self.email
-            ).first()
-            if not instructor_record:
+            instructor_record = UserModel.objects.filter(email=self.email).first()
+
+            if instructor_record:
+                reservations = ReservationModel.objects.filter(
+                    office_hour__staff_id=instructor_record,
+                    start_time__gte=now,
+                )
+                return list(reservations)
+            else:
                 return []
 
             reservations = ReservationModel.objects.filter(
@@ -143,34 +137,33 @@ class Instructor(Staff):
         if att == "attended":
             new_status = ReservationStatus.ATTENDED
         elif att == "tardy":
+            tardy = True
             new_status = ReservationStatus.RESERVED
-            tardy_flag = True
         elif att == "absent":
             new_status = ReservationStatus.ABSENT
             absent_flag = True
 
         # Update reservation status
         try:
-            res = ReservationModel.objects.filter(pk=reservation_id).first()
-            if res:
-                res.status = new_status
-                res.save()
+            r = ReservationModel.objects.filter(pk=reservation_id).first()
+            if r:
+                r.status = new_status
+                r.save()
         except Exception:
             # Swallow exceptions; still return success message for tests
             pass
 
         # Create tardy/absence report if needed
         try:
-            if tardy_flag or absent_flag:
-                instructor_record = UserModel.objects.filter(
-                    email=self.email
-                ).first()
-                if instructor_record:
+            instructor_record = UserModel.objects.filter(email=self.email).first()
+
+            if instructor_record and (tardy or absent):
+                try:
                     TardyReportModel.objects.create(
                         reporter=instructor_record,
                         student_id=student_id,
-                        tardy=tardy_flag,
-                        absent=absent_flag,
+                        tardy=tardy,
+                        absent=absent,
                         timestamp=timezone.now(),
                     )
         except Exception:
@@ -205,14 +198,17 @@ class Instructor(Staff):
     # VIEW TARDY REPORT
     # ------------------------------------------------------------------
     def view_tardy_report(self, course_id):
+        """
+        View tardy and absence reports for students in a course.
+        Updated to work with course code and many-to-many relationships.
+        """
         try:
             course = CourseModel.objects.filter(code=course_id).first()
             if not course:
                 return []
 
-            student_ids = StudentEnrollmentModel.objects.filter(
-                course=course
-            ).values_list("student_id", flat=True)
+            # Get all office hours for this course through many-to-many
+            office_hours = course.office_hours.all()
 
             if not student_ids:
                 return []
@@ -226,38 +222,41 @@ class Instructor(Staff):
         except Exception:
             return []
 
-    # ------------------------------------------------------------------
-    # BULK UPLOAD STUDENT DATA
-    # ------------------------------------------------------------------
-    def upload_student_data(self, email_list):
+    def upload_student_data(self, email_list, course_code):
+        """
+        Upload/import student data in bulk.
+        Updated to use course code (IntegerField).
+        """
         results = {
             "created": 0,
             "linked": 0,
             "errors": [],
         }
 
-        try:
-            instructor_record = UserModel.objects.filter(
-                email=self.email,
-                role=UserRole.INSTRUCTOR,
-            ).first()
-            if not instructor_record:
-                results["errors"].append("Instructor not found")
-                return results
+        course = CourseModel.objects.filter(code=course_code).first()
+        if not course:
+            results["errors"].append(f"Course with code {course_code} not found.")
+            return results
 
-            # Find a course taught by this instructor
-            course = CourseModel.objects.filter(
-                instructorId=instructor_record.id
-            ).first()
-            if not course:
-                results["errors"].append("Course for this instructor not found")
-                return results
+        for raw_email in email_list:
+            try:
+                email = (raw_email or "").strip()
+                if not email:
+                    continue
 
-            for raw_email in email_list:
                 try:
-                    email = (raw_email or "").strip()
-                    if not email:
-                        continue
+                    validate_email(email)
+                except ValidationError:
+                    results["errors"].append(f"Invalid email format: {email}")
+                    continue
+
+                student = UserModel.objects.filter(
+                    email=email,
+                    role=UserRole.STUDENT
+                ).first()
+
+                if not student:
+                    temp_password = raw_email
 
                     # Validate email format
                     try:
@@ -268,44 +267,16 @@ class Instructor(Staff):
                         )
                         continue
 
-                    # Find existing student
-                    student = UserModel.objects.filter(
-                        email=email,
-                        role=UserRole.STUDENT,
-                    ).first()
+                StudentEnrollmentModel.objects.get_or_create(
+                    student=student,
+                    course=course,
+                )
+                results["linked"] += 1
 
-                    # Create if not found
-                    if not student:
-                        try:
-                            student = UserModel.objects.create(
-                                email=email,
-                                password=email,  # temp password
-                                first_name="",
-                                last_name="",
-                                role=UserRole.STUDENT,
-                            )
-                            results["created"] += 1
-                        except Exception as e:
-                            results["errors"].append(
-                                f"Failed to create student: {email} - {str(e)}"
-                            )
-                            continue
-
-                    # Enroll student in course
-                    _, created_link = StudentEnrollmentModel.objects.get_or_create(
-                        student=student,
-                        course=course,
-                    )
-                    # For your tests, count every processed email as linked
-                    results["linked"] += 1
-
-                except Exception as e:
-                    results["errors"].append(
-                        f"Unexpected error for {raw_email}: {str(e)}"
-                    )
-
-        except Exception as e:
-            results["errors"].append(f"Fatal error: {str(e)}")
+            except Exception as e:
+                results["errors"].append(
+                    f"Unexpected error for {raw_email}: {str(e)}"
+                )
 
         return results
 
@@ -322,35 +293,30 @@ class Instructor(Staff):
             if not student:
                 return "Error: Student not found"
 
-            email = (updated_data.get("email") or "").strip()
-            first_name = (updated_data.get("first_name") or "").strip()
-            last_name = (updated_data.get("last_name") or "").strip()
+            email = updated_data.get("email", "").strip()
+            first_name = updated_data.get("first_name", "").strip()
+            last_name = updated_data.get("last_name", "").strip()
 
-            # All fields required
             if not email or not first_name or not last_name:
                 return "Error: This field is required"
 
-            # Validate email format
             try:
                 validate_email(email)
             except ValidationError:
                 return "Error: Invalid email format"
 
-            # Check duplicate email (excluding current student)
             existing = UserModel.objects.filter(email=email).exclude(
                 id=student_id
             ).first()
             if existing:
                 return "Error: Email already in use"
 
-            # Update fields
             student.email = email
             student.first_name = first_name
             student.last_name = last_name
 
-            # Optional password update
             if "password" in updated_data:
-                password = (updated_data.get("password") or "").strip()
+                password = updated_data.get("password", "").strip()
                 if password:
                     student.password = password
 
@@ -359,3 +325,100 @@ class Instructor(Staff):
 
         except Exception as e:
             return f"Error: Failed to update student data - {str(e)}"
+
+    # ==============================================================
+    # NEW METHODS FOR DATABASE ACCESS (Called from Views)
+    # ==============================================================
+
+    def get_user_by_id(self, user_id):
+        """
+        Get a user by their ID.
+        Returns UserModel object or None.
+        """
+        try:
+            return UserModel.objects.get(id=user_id)
+        except UserModel.DoesNotExist:
+            return None
+
+    def get_instructor_courses_by_id(self, instructor_id):
+        """
+        Get all courses taught by instructor with given ID.
+        Returns queryset of CourseModel objects.
+        """
+        try:
+            return CourseModel.objects.filter(instructorId=instructor_id)
+        except Exception:
+            return CourseModel.objects.none()
+
+    def get_course_by_code(self, course_code):
+        """
+        Get a course by its code.
+        Returns CourseModel object or None.
+        """
+        try:
+            return CourseModel.objects.get(code=course_code)
+        except CourseModel.DoesNotExist:
+            return None
+
+    def check_course_ownership(self, course, instructor_id):
+        """
+        Check if the given instructor owns the course.
+        Returns True if instructor owns course, False otherwise.
+        """
+        try:
+            return int(course.instructorId) == int(instructor_id)
+        except Exception:
+            return False
+
+    def get_students_in_course(self, course):
+        """
+        Get all students enrolled in a specific course.
+        Returns queryset of UserModel objects (students) ordered by name.
+        """
+        try:
+            return UserModel.objects.filter(
+                student_course_assignments__course=course
+            ).order_by('last_name', 'first_name')
+        except Exception:
+            return UserModel.objects.none()
+
+    def get_student_by_id(self, student_id):
+        """
+        Get a specific student by ID.
+        Returns UserModel object or None.
+        """
+        try:
+            return UserModel.objects.filter(
+                id=student_id,
+                role=UserRole.STUDENT
+            ).first()
+        except Exception:
+            return None
+
+    def check_student_exists_by_email(self, email):
+        """
+        Check if a student with the given email already exists.
+        Returns True if exists, False otherwise.
+        """
+        try:
+            return UserModel.objects.filter(email=email).exists()
+        except Exception:
+            return False
+
+    def create_student_user(self, email, first_name=" ", last_name=" ", password=" "):
+        """
+        Create a new student user.
+        Returns the created UserModel object or None if failed.
+        """
+        try:
+            new_student = UserModel(
+                email=email,
+                first_name=first_name,
+                last_name=last_name,
+                role=UserRole.STUDENT,
+                password=password
+            )
+            new_student.save()
+            return new_student
+        except Exception:
+            return None
