@@ -990,7 +990,7 @@ class TARecordAttendanceView(View):
 # INSTRUCTOR — PLACEHOLDERS ONLY
 # =============================================================================
 class InstructorOfficeHoursView(View):
-    def get(self, request):
+    def get(self, request, course_id):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.INSTRUCTOR:
             return HttpResponseForbidden("Only instructors can view this page.")
@@ -1030,6 +1030,8 @@ class InstructorStudentCreateView(View):
 Instructor Student Management Views
 Handles course selection, student upload, and student editing
 """
+
+
 class InstructorHomeView(View):
     required_role = UserRole.INSTRUCTOR
 
@@ -1207,23 +1209,13 @@ class InstructorStudentUploadView(View):
             content = uploaded_file.read().decode("utf-8")
             emails = [line.strip() for line in content.split("\n") if line.strip()]
 
-            created = []
-            skipped = []
-
-            for email in emails:
-                email = email.lower()
-                if instructor.check_student_exists_by_email(email):
-                    skipped.append(email)
-                    continue
-
-                # Create new student user
-                new_student = instructor.create_student_user(email, " ", " ", " ")
-                if new_student:
-                    created.append(email)
-                else:
-                    skipped.append(email)
-
-            message = f"Created {len(created)} student(s). Skipped {len(skipped)} existing email(s)."
+            # Create instructor instance with user info and upload students to the specific course
+            instructor_obj = Instructor(
+                email=request.user.email,
+                first_name=request.user.first_name,
+                last_name=request.user.last_name
+            )
+            results = instructor_obj.upload_student_data(emails, course)
 
             return render(
                 request,
@@ -1232,11 +1224,7 @@ class InstructorStudentUploadView(View):
                     "user": request.user,
                     "course": course,
                     "course_id": course_id,
-                    "results": {
-                        "created": created,
-                        "skipped": skipped,
-                        "message": message
-                    }
+                    "results": results
                 }
             )
 

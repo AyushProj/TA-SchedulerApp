@@ -228,8 +228,20 @@ class TestInstructor(TestCase):
     # TEST: upload_student_data()
     # ------------------------------------------------------------
     def test_upload_student_data_success(self):
+        # Create the course object with matching course code
+        course = CourseModel.objects.create(
+            code=53212,
+            name="Test Course",
+            section="401",
+            instructorId=1
+        )
+
         instructor = Instructor(email="instructor@uwm.edu")
-        result = instructor.upload_student_data(["newstudent@uwm.edu"])
+
+        result = instructor.upload_student_data(
+            ["newstudent@uwm.edu"],
+            course.code
+        )
 
         self.assertEqual(result["created"], 1)
         self.assertEqual(result["linked"], 1)
@@ -237,7 +249,7 @@ class TestInstructor(TestCase):
 
     def test_upload_student_data_invalid_email(self):
         instructor = Instructor(email="instructor@uwm.edu")
-        result = instructor.upload_student_data(["bademail"])
+        result = instructor.upload_student_data(["bademail"], 54321)
 
         self.assertEqual(len(result["errors"]), 1)
         self.assertIn("Invalid email", result["errors"][0])
