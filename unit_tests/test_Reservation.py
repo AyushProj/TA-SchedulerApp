@@ -1,25 +1,35 @@
+
 from django.test import TestCase
 import datetime
+from django.utils import timezone
 
-from classes.Course import Course
 from classes.Reservation import Reservation
 from classes.User import User
-from SchedulerApp.models import OfficeHourModel, UserModel, UserRole, CourseModel
-
+from SchedulerApp.models import (
+    OfficeHourModel,
+    UserModel,
+    UserRole,
+    CourseModel,
+    ReservationModel,
+    ReservationStatus,
+)
 
 class TestReservation(TestCase):
 
     def setUp(self):
         self.res = Reservation()
-        self.sample_start = datetime.datetime(2024, 1, 20, 9, 0)
+        self.sample_start = timezone.make_aware(datetime.datetime(2024, 1, 20, 9, 0))
 
+
+        # --- Create Users ---
         self.ta = UserModel.objects.create(
             email="ta@uwm.edu",
             first_name="Bon",
             last_name="Jovi",
             password="password",
-            role="ta"
+            role="TA"
         )
+
         self.instructor = UserModel.objects.create(
             email="instructor@uwm.edu",
             first_name="Ben",
@@ -27,6 +37,7 @@ class TestReservation(TestCase):
             password="password",
             role="Instructor"
         )
+
         self.course = CourseModel.objects.create(
             code=10101,
             name="CS361",
@@ -34,14 +45,20 @@ class TestReservation(TestCase):
             instructorId=User.get_id_by_email(self.instructor.email),
         )
 
-        # Create required DB rows
+        # CREATE OFFICE HOUR — NO course_id field
         self.office_hour = OfficeHourModel.objects.create(
-            staff_id_id=User.get_id_by_email(self.ta.email),
-            course_id_id=10101,
-            day_of_week='M',
+            staff_id=self.ta,
+            day_of_week="M",
             start_time=datetime.time(9, 0),
             end_time=datetime.time(10, 0),
             location="Test"
+        )
+
+        # link course → office hour through junction table
+        from SchedulerApp.models import CourseOfficeHourAssignmentModel
+        CourseOfficeHourAssignmentModel.objects.create(
+            course=self.course,
+            office_hour=self.office_hour
         )
 
         self.student = UserModel.objects.create(
@@ -52,33 +69,100 @@ class TestReservation(TestCase):
             role=UserRole.STUDENT
         )
 
+        # Create a reservation
         self.reservation_id = self.res.create_reservation(
             office_hour_id=self.office_hour.office_hour_id,
             student_id=self.student.id,
+            course_id=self.course.code,
             start_time=self.sample_start,
             status="reserved"
         )
 
-    def test_create_reservation(self):
-        # Should return an integer reservation ID
+    # -----------------------------------------------------
+    # BASIC CREATION TEST
+    # -----------------------------------------------------
+    def test_create_reservation_returns_integer(self):
         self.assertIsInstance(self.reservation_id, int)
 
+    def test_reservation_saved_correctly(self):
+        res = ReservationModel.objects.get(pk=self.reservation_id)
+
+        self.assertEqual(res.office_hour.office_hour_id, self.office_hour.office_hour_id)
+        self.assertEqual(res.student.id, self.student.id)
+        self.assertEqual(res.start_time, self.sample_start)
+        self.assertEqual(res.end_time.hour, self.sample_start.hour + 1)
+        self.assertEqual(res.status, "Reserved")  # capitalized in model
+
+        # datatype checks
+        self.assertIsInstance(res.start_time, datetime.datetime)
+        self.assertIsInstance(res.end_time, datetime.datetime)
+        self.assertIsInstance(res.status, str)
+
+    # -----------------------------------------------------
+    # GETTERS
+    # -----------------------------------------------------
     def test_get_staff_id(self):
         staff_id = self.res.get_staff_id(self.reservation_id)
-        self.assertEqual(staff_id, self.office_hour.staff_id)
+        self.assertEqual(staff_id.id, self.office_hour.staff_id.id)
 
     def test_get_officehour_id(self):
-        office_hour = self.res.get_officehour_id(self.reservation_id)
-        self.assertEqual(office_hour, self.office_hour.office_hour_id)
+        office_hour_id = self.res.get_officehour_id(self.reservation_id)
+        self.assertEqual(office_hour_id, self.office_hour.office_hour_id)
 
     def test_get_status(self):
         status = self.res.get_status(self.reservation_id)
         self.assertEqual(status, "reserved")
 
+    def test_get_start_datetime(self):
+        dt = self.res.get_start_datetime(self.reservation_id)
+        self.assertEqual(dt, self.sample_start)
+        self.assertIsInstance(dt, datetime.datetime)
+
+    def test_get_end_datetime(self):
+        dt = self.res.get_end_datetime(self.reservation_id)
+        self.assertEqual(dt.hour, self.sample_start.hour + 1)
+        self.assertIsInstance(dt, datetime.datetime)
+
+    # -----------------------------------------------------
+    # CANCEL RESERVATION
+    # -----------------------------------------------------
     def test_cancel_reservation(self):
         result = self.res.cancel_reservation(self.reservation_id)
         self.assertTrue(result)
 
-        # status should now be cancelled
-        new_status = self.res.get_status(self.reservation_id)
-        self.assertEqual(new_status, "canceled")
+        status = self.res.get_status(self.reservation_id)
+        self.assertEqual(status, "canceled")
+
+    def test_cancel_reservation_invalid_id(self):
+        result = self.res.cancel_reservation(999)  # nonexistent
+        self.assertFalse(result)
+
+    # -----------------------------------------------------
+    # EDGE CASES: INVALID INPUTS
+    # -----------------------------------------------------
+    def test_create_reservation_invalid_office_hour_id(self):
+        with self.assertRaises(ValueError):
+            self.res.create_reservation(
+                office_hour_id=-10,
+                student_id=self.student.id,
+                course_id=self.course.code,
+                start_time=self.sample_start
+            )
+
+    def test_create_reservation_invalid_student_id(self):
+        with self.assertRaises(ValueError):
+            self.res.create_reservation(
+                office_hour_id=self.office_hour.office_hour_id,
+                student_id="abc",      # WRONG TYPE
+                course_id=self.course.code,
+                start_time=self.sample_start
+            )
+
+    def test_create_reservation_invalid_datetime(self):
+        with self.assertRaises(ValueError):
+            self.res.create_reservation(
+                office_hour_id=self.office_hour.office_hour_id,
+                student_id=self.student.id,
+                course_id=self.course.code,
+                start_time="not datetime"
+            )

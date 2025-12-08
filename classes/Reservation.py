@@ -1,49 +1,90 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.core.exceptions import ObjectDoesNotExist
+from django.utils import timezone
 
 from SchedulerApp.models import (
     ReservationModel as ReservationModel,
     ReservationStatus,
     OfficeHourModel,
-    UserModel
+    UserModel, CourseModel
 )
 
 
 class Reservation:
-
     # ------------------------------------------------------------
     # CREATE RESERVATION
     # ------------------------------------------------------------
-    def create_reservation(self, office_hour_id, student_id, start_time, status="Reserved"):
-        """
-        Creates a ReservationModel row in the database.
-        Returns: new reservation_id (int)
-        """
-
-        # Validation (simple, tests don't check deep validation)
+    @staticmethod
+    def create_reservation(
+            office_hour_id,
+            student_id,
+            course_id,  # NEW PARAMETER
+            start_time,
+            end_time=None,
+            status="Reserved",
+            duration_blocks=None,
+    ):
+        # Validation
         if not isinstance(office_hour_id, int) or office_hour_id <= 0:
             raise ValueError("Invalid office_hour_id")
 
         if not isinstance(student_id, int) or student_id <= 0:
             raise ValueError("Invalid student_id")
 
+        if not isinstance(course_id, int) or course_id <= 0:
+            raise ValueError("Invalid course_id")
+
         if not isinstance(start_time, datetime):
             raise ValueError("start_time must be a datetime")
 
-        # The end_time is typically derived — for now, 1 hour after start_time
-        end_time = start_time.replace(hour=start_time.hour + 1)
+        if end_time is not None and not isinstance(end_time, datetime):
+            raise ValueError("end_time must be a datetime when provided")
 
-        # Fetch real FK objects
+
+        if duration_blocks is not None and end_time is None:
+            if not isinstance(duration_blocks, int):
+                raise ValueError("duration_blocks must be an int")
+            if duration_blocks <= 0:
+                raise ValueError("duration_blocks must be positive")
+
+            end_time = start_time + timedelta(minutes=15 * duration_blocks)
+
+        if end_time is None:
+            end_time = start_time + timedelta(hours=1)
+
+        # Fetch objects
         office_hour = OfficeHourModel.objects.get(pk=office_hour_id)
         student = UserModel.objects.get(pk=student_id)
+        course = CourseModel.objects.get(pk=course_id)
+
+        # ------------------------------------------------------------
+        # CHECK IF STUDENT ALREADY HAS A RESERVATION FOR THIS COURSE
+        # ------------------------------------------------------------
+
+        now = timezone.now()
+
+        existing = ReservationModel.objects.filter(
+            student=student,
+            course=course,
+            status=ReservationStatus.RESERVED,
+            start_time__gte=now  # ONLY upcoming reservations matter
+        ).exists()
+
+        if existing:
+            raise ValueError("Student already has an upcoming reservation for this course.")
+
+
+        # Normalize status
+        normalized_status = status.capitalize() if isinstance(status, str) else status
 
         # Create reservation
         new_res = ReservationModel.objects.create(
             office_hour=office_hour,
             student=student,
+            course=course,
             start_time=start_time,
             end_time=end_time,
-            status=status.capitalize(),  # stored as Reserved, Canceled, etc.
+            status=normalized_status,
         )
 
         return new_res.pk

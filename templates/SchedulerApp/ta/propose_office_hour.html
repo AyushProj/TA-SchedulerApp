@@ -136,6 +136,7 @@
                     <label class="form-label">Start Time</label>
                     <input type="time"
                            name="start_time"
+                           step="900"
                            value="{{ old.start_time }}"
                            class="form-control {% if errors.start_time %}is-invalid{% endif %}">
                     {% if errors.start_time %}
@@ -148,6 +149,7 @@
                     <label class="form-label">End Time</label>
                     <input type="time"
                            name="end_time"
+                           step="900"
                            value="{{ old.end_time }}"
                            class="form-control {% if errors.end_time %}is-invalid{% endif %}">
                     {% if errors.end_time %}

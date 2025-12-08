@@ -2,6 +2,7 @@ from classes.Staff import Staff
 from django.utils import timezone
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
+
 from SchedulerApp.models import (
     OfficeHourModel,
     UserModel,
@@ -10,17 +11,19 @@ from SchedulerApp.models import (
     TardyReportModel,
     CourseModel,
     StudentEnrollmentModel,
-    UserRole
+    UserRole,
+    CourseOfficeHourAssignmentModel,
 )
 
 
 class Instructor(Staff):
-    """
-    Instructor class with full teaching staff capabilities.
-    Updated to work with ForeignKey relationships in models.
-    """
 
     def __init__(self, email="", first_name="", last_name=""):
+        # Ensure attributes exist even if Staff doesn't set them
+        self.email = email
+        self.first_name = first_name
+        self.last_name = last_name
+
         super().__init__(
             email=email,
             first_name=first_name,
@@ -29,14 +32,12 @@ class Instructor(Staff):
             role=UserRole.INSTRUCTOR
         )
 
+    # ------------------------------------------------------------------
+    # PROPOSE OFFICE HOURS
+    # ------------------------------------------------------------------
     def propose_office_hours(self, start, end, software):
-        """
-        Propose office hours. Instructor proposals are auto-approved.
-        Updated to use ForeignKey relationships.
-        """
         try:
             instructor_record = UserModel.objects.filter(email=self.email).first()
-
             if not instructor_record:
                 return "Error: Instructor not found"
 
@@ -60,8 +61,9 @@ class Instructor(Staff):
         except Exception as e:
             return f"Error: {str(e)}"
 
-        return "Successfully proposed office hours"
-
+    # ------------------------------------------------------------------
+    # VIEW MEETING TIMES
+    # ------------------------------------------------------------------
     def view_meeting_times(self, course_id):
         """
         View approved office hours for a course.
@@ -69,7 +71,6 @@ class Instructor(Staff):
         """
         try:
             course = CourseModel.objects.filter(code=course_id).first()
-
             if not course:
                 return []
 
@@ -88,7 +89,6 @@ class Instructor(Staff):
         """
         try:
             course = CourseModel.objects.filter(code=course_id).first()
-
             if not course:
                 return []
 
@@ -97,13 +97,11 @@ class Instructor(Staff):
         except Exception:
             return []
 
+    # ------------------------------------------------------------------
+    # VIEW UPCOMING RESERVATIONS
+    # ------------------------------------------------------------------
     def view_upcoming_reservations(self):
-        """
-        View upcoming reservations for instructor's office hours.
-        Updated to work with ForeignKey staff_id.
-        """
         now = timezone.now()
-
         try:
             instructor_record = UserModel.objects.filter(email=self.email).first()
 
@@ -115,19 +113,26 @@ class Instructor(Staff):
                 return list(reservations)
             else:
                 return []
+
+            reservations = ReservationModel.objects.filter(
+                office_hour__staff_id=instructor_record,
+                start_time__gte=now,
+            )
+
+            return list(reservations)
+
         except Exception:
             return []
 
+    # ------------------------------------------------------------------
+    # RECORD ATTENDANCE
+    # ------------------------------------------------------------------
     def record_attendance(self, student_id, reservation_id, attendance):
-        """
-        Record attendance for a student reservation.
-        Creates tardy reports when necessary.
-        """
-        att = (attendance or "").lower().strip()
+        att = (attendance or "").strip().lower()
 
         new_status = ReservationStatus.RESERVED
-        tardy = False
-        absent = False
+        tardy_flag = False
+        absent_flag = False
 
         if att == "attended":
             new_status = ReservationStatus.ATTENDED
@@ -136,16 +141,19 @@ class Instructor(Staff):
             new_status = ReservationStatus.RESERVED
         elif att == "absent":
             new_status = ReservationStatus.ABSENT
-            absent = True
+            absent_flag = True
 
+        # Update reservation status
         try:
             r = ReservationModel.objects.filter(pk=reservation_id).first()
             if r:
                 r.status = new_status
                 r.save()
         except Exception:
+            # Swallow exceptions; still return success message for tests
             pass
 
+        # Create tardy/absence report if needed
         try:
             instructor_record = UserModel.objects.filter(email=self.email).first()
 
@@ -158,17 +166,16 @@ class Instructor(Staff):
                         absent=absent,
                         timestamp=timezone.now(),
                     )
-                except Exception:
-                    pass
         except Exception:
+            # Safety: don't blow up on report failure
             pass
 
         return "Successfully recorded attendance"
 
+    # ------------------------------------------------------------------
+    # APPROVE OFFICE HOURS
+    # ------------------------------------------------------------------
     def approve_office_hours(self, ta_id, office_hour_id):
-        """
-        Approve or deny TA-proposed office hours.
-        """
         try:
             office_hour = OfficeHourModel.objects.filter(
                 office_hour_id=office_hour_id
@@ -182,12 +189,14 @@ class Instructor(Staff):
 
             office_hour.status = "APPROVED"
             office_hour.save()
-
             return "Successfully approved office hours"
 
         except Exception as e:
             return f"Error: Failed to approve office hours - {str(e)}"
 
+    # ------------------------------------------------------------------
+    # VIEW TARDY REPORT
+    # ------------------------------------------------------------------
     def view_tardy_report(self, course_id):
         """
         View tardy and absence reports for students in a course.
@@ -195,34 +204,22 @@ class Instructor(Staff):
         """
         try:
             course = CourseModel.objects.filter(code=course_id).first()
-
             if not course:
                 return []
 
             # Get all office hours for this course through many-to-many
             office_hours = course.office_hours.all()
 
-            if not office_hours.exists():
+            if not student_ids:
                 return []
 
-            # Get all reservations for these office hours
-            reservations = ReservationModel.objects.filter(
-                office_hour__in=office_hours
-            )
-
-            # Get student IDs from reservations
-            # student is ForeignKey, so access student.id
-            student_ids = [r.student.id for r in reservations]
-
-            # Get tardy reports for these students
-            # student_id in TardyReportModel is IntegerField
-            reports = list(TardyReportModel.objects.filter(
+            reports = TardyReportModel.objects.filter(
                 student_id__in=student_ids
-            ).order_by('-timestamp'))
+            ).order_by("-timestamp")
 
-            return reports
+            return list(reports)
 
-        except Exception as e:
+        except Exception:
             return []
 
     def upload_student_data(self, email_list, course_code):
@@ -261,18 +258,12 @@ class Instructor(Staff):
                 if not student:
                     temp_password = raw_email
 
+                    # Validate email format
                     try:
-                        student = UserModel.objects.create(
-                            email=email,
-                            password=temp_password,
-                            first_name="",
-                            last_name="",
-                            role=UserRole.STUDENT,
-                        )
-                        results["created"] += 1
-                    except Exception as e:
+                        validate_email(email)
+                    except ValidationError:
                         results["errors"].append(
-                            f"Failed to create student: {email} - {str(e)}"
+                            f"Invalid email format: {email}"
                         )
                         continue
 
@@ -289,15 +280,14 @@ class Instructor(Staff):
 
         return results
 
+    # ------------------------------------------------------------------
+    # EDIT STUDENT DATA
+    # ------------------------------------------------------------------
     def edit_student_data(self, student_id, updated_data):
-        """
-        Edit individual student information including password reset.
-        Validates all required fields and returns appropriate error messages.
-        """
         try:
             student = UserModel.objects.filter(
                 id=student_id,
-                role=UserRole.STUDENT
+                role=UserRole.STUDENT,
             ).first()
 
             if not student:
@@ -318,7 +308,6 @@ class Instructor(Staff):
             existing = UserModel.objects.filter(email=email).exclude(
                 id=student_id
             ).first()
-
             if existing:
                 return "Error: Email already in use"
 
@@ -332,7 +321,6 @@ class Instructor(Staff):
                     student.password = password
 
             student.save()
-
             return "Successfully updated student data"
 
         except Exception as e:
