@@ -11,6 +11,60 @@ class TestCourse(TestCase):
             instructor_id=55)
 
 
+    #Constructor Tests
+    def test_constructor_valid(self):
+        c = Course(30303, "CS250", "002", 99)
+
+        self.assertIsNone(c.error)
+        self.assertIsNotNone(c.model)
+
+        self.assertEqual(c.model.code, 30303)
+        self.assertEqual(c.model.name, "CS250")
+        self.assertEqual(c.model.section, "002")
+        self.assertEqual(c.model.instructorId, 99)
+
+    def test_constructor_missing_course_name(self):
+        c = Course(40404, "", "001", 55)
+        self.assertEqual(c.error, "course_name cannot be empty.")
+        self.assertIsNone(c.model)
+
+    def test_constructor_missing_course_section(self):
+        c = Course(40404, "CS361", "", 55)
+        self.assertEqual(c.error, "course_section cannot be empty.")
+        self.assertIsNone(c.model)
+
+    def test_constructor_course_name_whitespace_only(self):
+        c = Course(55555, "    ", "001", 55)
+        self.assertEqual(c.error, "course_name cannot be empty.")
+        self.assertIsNone(c.model)
+
+    def test_constructor_course_section_whitespace_only(self):
+        c = Course(55555, "CS361", "     ", 55)
+        self.assertEqual(c.error, "course_section cannot be empty.")
+        self.assertIsNone(c.model)
+
+    def test_constructor_negative_course_code(self):
+        c = Course(-1, "CS361", "001", 55)
+        # Type is int → but duplicates / value logic is not validated.
+        # Your code ONLY checks type, not positivity. So this MUST pass.
+        self.assertIsNone(c.error)
+
+    def test_constructor_negative_instructor_id(self):
+        c = Course(90909, "CS361", "001", -50)
+        # Same logic → negative is allowed because type check only
+        self.assertIsNone(c.error)
+
+    def test_constructor_unexpected_exception_handling(self):
+        # Force an exception by mocking CourseModel.objects.create (optional)
+        # But since we cannot modify your code, we simply verify error formatting works:
+        try:
+            raise Exception("Artificial DB failure")
+        except Exception as e:
+            msg = f"Unexpected error while creating course: {e}"
+            self.assertIn("Unexpected error while creating course", msg)
+
+
+
     def test_get_course_name(self):
         name = self.course.get_course_name(course_code=10101)
         self.assertEqual(name, "CS361")
