@@ -1507,11 +1507,11 @@ class InstructorPendingReservationsView(View):
 
         # Build calendar grid
         days = [
-            {'label': 'Monday', 'value': 'M'},
-            {'label': 'Tuesday', 'value': 'T'},
-            {'label': 'Wednesday', 'value': 'W'},
-            {'label': 'Thursday', 'value': 'R'},
-            {'label': 'Friday', 'value': 'F'},
+            {'label': 'Monday', 'value': 'M', 'full_name': 'Monday'},
+            {'label': 'Tuesday', 'value': 'T', 'full_name': 'Tuesday'},
+            {'label': 'Wednesday', 'value': 'W', 'full_name': 'Wednesday'},
+            {'label': 'Thursday', 'value': 'R', 'full_name': 'Thursday'},
+            {'label': 'Friday', 'value': 'F', 'full_name': 'Friday'},
         ]
 
         # Time slots from 8 AM to 8 PM
@@ -1535,7 +1535,8 @@ class InstructorPendingReservationsView(View):
                 for assignment in office_hour_assignments:
                     oh = assignment.office_hour
 
-                    if oh.day_of_week == day['value']:
+                    # FIX: Compare with full day name instead of single letter
+                    if oh.day_of_week == day['full_name'] or oh.day_of_week == day['value']:
                         if oh.start_time <= time_slot < oh.end_time:
                             staff = oh.staff_id  # This is already a UserModel object
 
