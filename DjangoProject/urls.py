@@ -134,9 +134,19 @@ path(
 
     # Upcoming Reservations
     path(
-        "instructor/upcoming_reservations/",
-        views.InstructorUpcomingReservationsView.as_view(),
-        name="instructor_upcoming_reservations"
+        "instructor/pending/",
+        views.InstructorPendingReservationsView.as_view(),
+        name="instructor_pending_reservations"
+    ),
+    path(
+        "instructor/office_hours/approve/<int:pk>/",
+        views.InstructorOfficeHourApproveView.as_view(),
+        name="instructor_approve_office_hour"
+    ),
+    path(
+        "instructor/office_hours/deny/<int:pk>/",
+        views.InstructorOfficeHourDenyView.as_view(),
+        name="instructor_deny_office_hour"
     ),
 
     # Instructor Availability
