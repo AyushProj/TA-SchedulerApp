@@ -89,6 +89,78 @@ class TestInstructor(TestCase):
             status=ReservationStatus.RESERVED,
         )
 
+    #Constructor Tests
+    def test_constructor_valid(self):
+        instructor = Instructor(
+            email="good@uwm.edu",
+            first_name="Alice",
+            last_name="Smith"
+        )
+
+        # No error
+        self.assertIsNone(instructor.error)
+
+        # Attributes correctly stored
+        self.assertEqual(instructor.email, "good@uwm.edu")
+        self.assertEqual(instructor.first_name, "Alice")
+        self.assertEqual(instructor.last_name, "Smith")
+
+        # Role is the correct enum
+        self.assertEqual(instructor.role, UserRole.INSTRUCTOR)
+
+    def test_constructor_invalid_email(self):
+        instructor = Instructor(
+            email="bademail",
+            first_name="Alice",
+            last_name="Smith"
+        )
+        self.assertIsNotNone(instructor.error)
+
+    def test_constructor_empty_email(self):
+        instructor = Instructor(
+            email="",
+            first_name="Alice",
+            last_name="Smith"
+        )
+        self.assertIsNotNone(instructor.error)
+
+    def test_constructor_empty_first_name(self):
+        instructor = Instructor(
+            email="inst@uwm.edu",
+            first_name="",
+            last_name="Smith"
+        )
+        self.assertIsNotNone(instructor.error)
+
+    def test_constructor_empty_last_name(self):
+        instructor = Instructor(
+            email="inst@uwm.edu",
+            first_name="Alice",
+            last_name=""
+        )
+        self.assertIsNotNone(instructor.error)
+
+    def test_constructor_first_name_too_long(self):
+        long_name = "A" * 500
+        instructor = Instructor(
+            email="inst@uwm.edu",
+            first_name=long_name,
+            last_name="Smith"
+        )
+        self.assertIsNotNone(instructor.error)
+
+    def test_constructor_last_name_too_long(self):
+        long_name = "B" * 500
+        instructor = Instructor(
+            email="inst@uwm.edu",
+            first_name="Alice",
+            last_name=long_name
+        )
+        self.assertIsNotNone(instructor.error)
+
+
+
+
     # ------------------------------------------------------------
     # TEST: propose_office_hours()
     # ------------------------------------------------------------

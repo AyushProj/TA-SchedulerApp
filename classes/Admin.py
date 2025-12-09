@@ -11,7 +11,7 @@ from SchedulerApp.models import (
 class Administrator(User):
 
     def __init__(self, email, first_name, last_name):
-        super().__init__(email=email, first_name=first_name, last_name=last_name, role="admin", password="Defaultpassword")
+        super().__init__(email=email, first_name=first_name, last_name=last_name, role="Admin", password="Defaultpassword")
 
     # CREATE COURSE
     def create_course(self, course_code, course_name, section):
