@@ -1321,7 +1321,7 @@ class InstructorStudentListView(View):
 
 class InstructorStudentEditView(View):
     """
-    Edit only the student's password
+    Edit student's name, email, and password
     """
     required_role = UserRole.INSTRUCTOR
 
@@ -1387,29 +1387,24 @@ class InstructorStudentEditView(View):
         if not student:
             return HttpResponse("Student not found", status=404)
 
-        # Get password from form
+        # Get form data
+        email = request.POST.get("email", "").strip()
+        first_name = request.POST.get("first_name", "").strip()
+        last_name = request.POST.get("last_name", "").strip()
         password = request.POST.get("password", "").strip()
-        if not password:
-            return render(
-                request,
-                "SchedulerApp/instructor/edit_student.html",
-                {
-                    "user": user,
-                    "course": course,
-                    "course_id": course_id,
-                    "student": student,
-                    "error": "Password is required"
-                }
-            )
 
-        # Update student with password + existing fields
+        # Build updated data dictionary
         updated_data = {
-            "password": password,
-            "email": student.email,
-            "first_name": student.first_name,
-            "last_name": student.last_name
+            "email": email if email else student.email,
+            "first_name": first_name if first_name else student.first_name,
+            "last_name": last_name if last_name else student.last_name
         }
 
+        # Only include password if provided
+        if password:
+            updated_data["password"] = password
+
+        # Update student using instructor class method
         result = instructor_obj.edit_student_data(student_id, updated_data)
 
         if "Error" in result:
@@ -1425,6 +1420,9 @@ class InstructorStudentEditView(View):
                 }
             )
 
+        # Refresh student data to show updated values
+        student = instructor_obj.get_student_by_id(student_id)
+
         # Success
         return render(
             request,
@@ -1434,7 +1432,7 @@ class InstructorStudentEditView(View):
                 "course": course,
                 "course_id": course_id,
                 "student": student,
-                "success": "Password updated successfully!"
+                "success": "Student information updated successfully!"
             }
         )
 
