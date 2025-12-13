@@ -1,0 +1,388 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Pending Office Hours{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background-color: #0d0b18 !important;
+    }
+
+    .oh-banner {
+        background: linear-gradient(135deg, #5a0bdc, #7b2ff7);
+        padding: 40px;
+        border-radius: 18px;
+        margin-bottom: 25px;
+        box-shadow: 0 0 25px rgba(150, 70, 255, 0.4);
+        animation: instructorPulseGlow 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes instructorPulseGlow {
+        from { box-shadow: 0 0 25px rgba(150, 70, 255, 0.4); }
+        to   { box-shadow: 0 0 40px rgba(150, 70, 255, 0.8); }
+    }
+
+    .oh-banner h1 {
+        color: #f3e9ff;
+        font-weight: 700;
+        text-shadow: 0 0 18px rgba(200, 120, 255, 0.7);
+        margin: 0;
+    }
+
+    .oh-banner p {
+        color: #c7aaff;
+        margin: 8px 0 0;
+    }
+
+    .back-btn {
+        display: inline-block;
+        padding: 10px 20px;
+        background: rgba(155, 80, 255, 0.2);
+        color: #c7aaff;
+        border-radius: 10px;
+        text-decoration: none;
+        margin-bottom: 20px;
+        transition: 0.2s ease;
+        border: 1px solid rgba(155, 80, 255, 0.3);
+    }
+
+    .back-btn:hover {
+        background: rgba(155, 80, 255, 0.3);
+        color: #f3e9ff;
+        text-decoration: none;
+        transform: translateX(-5px);
+    }
+
+    .oh-card {
+        background: #1a152a;
+        border-radius: 16px;
+        padding: 20px;
+        color: #e7d9ff;
+        box-shadow: 0 0 12px rgba(120, 50, 200, 0.3);
+        border: 1px solid rgba(155, 80, 255, 0.3);
+    }
+
+    .oh-filter-label {
+        font-size: 0.9rem;
+        color: #c7aaff;
+        margin-bottom: 4px;
+    }
+
+    .oh-filter-select,
+    .oh-filter-btn {
+        background-color: #261a3f;
+        border-radius: 10px;
+        border: 1px solid rgba(155, 80, 255, 0.7);
+        color: #f3e9ff;
+        padding: 6px 10px;
+    }
+
+    .oh-filter-select:focus {
+        outline: none;
+        box-shadow: 0 0 10px rgba(150, 70, 255, 0.7);
+    }
+
+    .oh-filter-btn {
+        cursor: pointer;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    .oh-filter-btn:hover {
+        box-shadow: 0 0 12px rgba(180, 90, 255, 0.8);
+    }
+
+    .oh-table-wrapper {
+        margin-top: 20px;
+        overflow-x: auto;
+    }
+
+    table.oh-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #120f22;
+        border-radius: 16px;
+        overflow: hidden;
+        table-layout: fixed;
+    }
+
+    .oh-table col.col-time {
+        width: 90px;
+    }
+
+    .oh-table col.col-day {
+        width: calc((100% - 90px) / 5);
+    }
+
+    table.oh-table thead {
+        background: #2d204d;
+    }
+
+    table.oh-table th,
+    table.oh-table td {
+        border: 1px solid rgba(90, 60, 150, 0.7);
+        padding: 8px;
+        text-align: center;
+        font-size: 0.8rem;
+        color: #e7d9ff;
+        vertical-align: top;
+    }
+
+    table.oh-table th.time-col {
+        width: 90px;
+        background: #221836;
+        position: sticky;
+        left: 0;
+        z-index: 2;
+    }
+
+    .oh-time-label {
+        font-weight: 600;
+        color: #f0e4ff;
+    }
+
+    .oh-day-header {
+        font-weight: 600;
+        color: #f0e4ff;
+        text-shadow: 0 0 10px rgba(140, 0, 255, 0.7);
+    }
+
+    .oh-cell-empty {
+        background: transparent;
+    }
+
+    /* Office Hour Block */
+    .oh-block {
+        background: linear-gradient(135deg, #6a00ff, #ff0077);
+        border-radius: 10px;
+        padding: 10px;
+        font-size: 0.75rem;
+        color: #ffffff;
+        box-shadow: 0 0 10px rgba(180, 90, 255, 0.8);
+        margin-bottom: 8px;
+        text-align: left;
+    }
+
+    .oh-block.pending {
+        background: linear-gradient(135deg, #ffc107, #ff9800);
+        border: 2px solid #ffc107;
+    }
+
+    .oh-block-staff {
+        font-weight: 700;
+        margin-bottom: 4px;
+        font-size: 0.8rem;
+    }
+
+    .oh-block-courses {
+        font-size: 0.7rem;
+        opacity: 0.9;
+        margin-bottom: 6px;
+    }
+
+    .oh-status-tag {
+        display: inline-block;
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 2px 6px;
+        border-radius: 4px;
+        margin-bottom: 6px;
+    }
+
+    .oh-status-PENDING {
+        background: rgba(255, 255, 255, 0.2);
+        color: #fff;
+    }
+
+    .oh-status-APPROVED {
+        background: rgba(76, 175, 80, 0.3);
+        color: #9dffae;
+    }
+
+    .oh-status-DENIED {
+        background: rgba(220, 53, 69, 0.3);
+        color: #ff8c8c;
+    }
+
+    /* Action Buttons */
+    .oh-actions {
+        display: flex;
+        gap: 4px;
+        margin-top: 8px;
+    }
+
+    .oh-btn {
+        flex: 1;
+        padding: 6px 8px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: 0.2s ease;
+        letter-spacing: 0.3px;
+    }
+
+    .oh-btn-approve {
+        background: #28a745;
+        color: white;
+    }
+
+    .oh-btn-approve:hover {
+        background: #218838;
+        box-shadow: 0 0 8px rgba(40, 167, 69, 0.8);
+    }
+
+    .oh-btn-deny {
+        background: #dc3545;
+        color: white;
+    }
+
+    .oh-btn-deny:hover {
+        background: #c82333;
+        box-shadow: 0 0 8px rgba(220, 53, 69, 0.8);
+    }
+
+    /* Pending Count Banner */
+    .pending-count {
+        background: rgba(255, 193, 7, 0.15);
+        border: 1px solid rgba(255, 193, 7, 0.4);
+        border-radius: 10px;
+        padding: 12px 20px;
+        margin-bottom: 20px;
+        text-align: center;
+        color: #ffc107;
+        font-weight: 600;
+    }
+</style>
+
+<div class="container">
+    <a href="{% url 'instructor_home' %}" class="back-btn">← Back to Dashboard</a>
+
+    <div class="oh-banner">
+        <h1>📅 Pending Office Hours</h1>
+        <p>Review and approve office hours in the calendar below</p>
+    </div>
+
+    {% if pending_count > 0 %}
+    <div class="pending-count">
+        ⏳ {{ pending_count }} Office Hour{{ pending_count|pluralize }} Awaiting Approval
+    </div>
+    {% endif %}
+
+    <div class="oh-card">
+        <!-- Filter bar -->
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <div class="oh-filter-label">Filter by course</div>
+                <select name="course" class="form-select oh-filter-select">
+                    <option value="">All courses</option>
+                    {% for c in courses %}
+                        <option value="{{ c.code }}"
+                                {% if selected_course|stringformat:"s" == c.code|stringformat:"s" %}selected{% endif %}>
+                            {{ c.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-5">
+                <div class="oh-filter-label">Filter by staff member</div>
+                <select name="staff" class="form-select oh-filter-select">
+                    <option value="">All staff</option>
+                    {% for s in staff_list %}
+                        <option value="{{ s.email }}"
+                                {% if selected_staff == s.email %}selected{% endif %}>
+                            {{ s.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2 text-md-end">
+                <button type="submit" class="btn oh-filter-btn w-100 mb-1">
+                    Apply
+                </button>
+                <a href="" class="btn btn-sm oh-filter-btn w-100">
+                    Clear
+                </a>
+            </div>
+        </form>
+
+        <!-- Week-style table -->
+        <div class="oh-table-wrapper">
+            <table class="oh-table">
+                <colgroup>
+                    <col class="col-time">
+                    {% for d in days %}
+                        <col class="col-day">
+                    {% endfor %}
+                </colgroup>
+
+                <thead>
+                <tr>
+                    <th class="time-col">Time</th>
+                    {% for d in days %}
+                        <th class="oh-day-header">{{ d.label }}</th>
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <th class="time-col">
+                            <span class="oh-time-label">{{ row.time }}</span>
+                        </th>
+
+                        {% for cell in row.cells %}
+                            {% if cell.entries %}
+                                <td>
+                                    {% for e in cell.entries %}
+                                        <div class="oh-block {% if e.status == 'PENDING' %}pending{% endif %}">
+                                            <div class="oh-block-staff">{{ e.staff_name }}</div>
+
+                                            <div class="oh-block-courses">
+                                                📚
+                                                {% if e.courses %}
+                                                    {{ e.courses|join:", " }}
+                                                {% else %}
+                                                    No courses
+                                                {% endif %}
+                                            </div>
+
+                                            <span class="oh-status-tag oh-status-{{ e.status }}">
+                                                {{ e.status }}
+                                            </span>
+
+                                            <!-- Show approve/deny buttons ONLY for PENDING -->
+                                            {% if e.status == 'PENDING' %}
+                                            <div class="oh-actions">
+                                                <form method="post" action="{% url 'instructor_approve_office_hour' e.id %}" style="flex: 1;">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="oh-btn oh-btn-approve">✓ Approve</button>
+                                                </form>
+
+                                                <form method="post" action="{% url 'instructor_deny_office_hour' e.id %}" style="flex: 1;">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="oh-btn oh-btn-deny">✗ Deny</button>
+                                                </form>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </td>
+                            {% else %}
+                                <td class="oh-cell-empty"></td>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

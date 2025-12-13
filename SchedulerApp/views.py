@@ -23,7 +23,7 @@ from SchedulerApp.models import (
     ReservationStatus,
     OfficeHourModel,
     StaffAssignmentModel,
-
+    CourseOfficeHourAssignmentModel
 )
 
 
@@ -1015,8 +1015,39 @@ class InstructorOfficeHourPendingView(View):
 
 
 class InstructorOfficeHourApproveView(View):
-    def get(self, request, course_id, hour_id):
-        return HttpResponse("Approve OH")
+    def post(self, request, pk):
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can approve office hours.")
+
+        office_hour = get_object_or_404(OfficeHourModel, office_hour_id=pk)
+
+        if office_hour.status != "PENDING":
+            return redirect('instructor_pending_reservations')
+
+        office_hour.status = "APPROVED"
+        office_hour.save()
+
+        return redirect('instructor_pending_reservations')
+
+
+class InstructorOfficeHourDenyView(View):
+    def post(self, request, pk):
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can deny office hours.")
+
+        office_hour = get_object_or_404(OfficeHourModel, office_hour_id=pk)
+
+        if office_hour.status != "PENDING":
+            return redirect('instructor_pending_reservations')
+
+        office_hour.status = "DENIED"
+        office_hour.save()
+
+        return redirect('instructor_pending_reservations')
 
 
 class InstructorStudentCreateView(View):
@@ -1424,9 +1455,128 @@ class InstructorReportCreateView(View):
         return HttpResponse("Report created")
 
 
-class InstructorUpcomingReservationsView(View):
+class InstructorPendingReservationsView(View):
     def get(self, request):
-        return HttpResponse("Upcoming instructor reservations")
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can view this page.")
+
+        # Get filters from query params
+        selected_course = request.GET.get('course', '')
+        selected_staff = request.GET.get('staff', '')
+
+        # Get all courses taught by this instructor
+        courses = CourseModel.objects.filter(instructorId=user.id)
+        course_ids = [c.code for c in courses]
+
+        # Build course dropdown options
+        course_options = [
+            {'code': c.code, 'label': f"{c.code} - {c.name}"}
+            for c in courses
+        ]
+
+        # Get all office hours linked to these courses via the assignment table
+        office_hour_assignments = CourseOfficeHourAssignmentModel.objects.filter(
+            course__code__in=course_ids
+        ).select_related('office_hour', 'course', 'office_hour__staff_id')
+
+        # Apply filters
+        if selected_course:
+            office_hour_assignments = office_hour_assignments.filter(course__code=selected_course)
+        if selected_staff:
+            staff_user = UserModel.objects.filter(email=selected_staff).first()
+            if staff_user:
+                office_hour_assignments = office_hour_assignments.filter(office_hour__staff_id=staff_user)
+
+        # Build staff dropdown
+        staff_ids = set()
+        for assignment in office_hour_assignments:
+            staff_ids.add(assignment.office_hour.staff_id.id)
+
+        staff_list = []
+        for staff_id in staff_ids:
+            staff = User.get_by_id(staff_id)
+            if staff:
+                staff_list.append({
+                    'email': staff.email,
+                    'label': f"{staff.first_name} {staff.last_name}"
+                })
+
+        # Build calendar grid
+        days = [
+            {'label': 'Monday', 'value': 'M', 'full_name': 'Monday'},
+            {'label': 'Tuesday', 'value': 'T', 'full_name': 'Tuesday'},
+            {'label': 'Wednesday', 'value': 'W', 'full_name': 'Wednesday'},
+            {'label': 'Thursday', 'value': 'R', 'full_name': 'Thursday'},
+            {'label': 'Friday', 'value': 'F', 'full_name': 'Friday'},
+        ]
+
+        # Time slots from 8 AM to 8 PM
+        import datetime
+        time_slots = []
+        for hour in range(8, 21):
+            time_slots.append(datetime.time(hour, 0))
+
+        # Build rows
+        rows = []
+        for time_slot in time_slots:
+            row = {
+                'time': time_slot.strftime('%I:%M %p'),
+                'cells': []
+            }
+
+            for day in days:
+                entries = []
+
+                # Find office hours for this day/time
+                for assignment in office_hour_assignments:
+                    oh = assignment.office_hour
+
+                    # FIX: Compare with full day name instead of single letter
+                    if oh.day_of_week == day['full_name'] or oh.day_of_week == day['value']:
+                        if oh.start_time <= time_slot < oh.end_time:
+                            staff = oh.staff_id  # This is already a UserModel object
+
+                            # Get all course codes for this office hour
+                            course_codes = [
+                                a.course.code
+                                for a in CourseOfficeHourAssignmentModel.objects.filter(
+                                    office_hour=oh
+                                ).select_related('course')
+                            ]
+
+                            entries.append({
+                                'id': oh.office_hour_id,
+                                'staff_name': f"{staff.first_name} {staff.last_name}",
+                                'courses': course_codes,
+                                'status': oh.status,
+                            })
+
+                row['cells'].append({'entries': entries})
+
+            rows.append(row)
+
+        # Count pending office hours
+        pending_count = sum(
+            1 for assignment in office_hour_assignments
+            if assignment.office_hour.status == 'PENDING'
+        )
+
+        return render(
+            request,
+            "SchedulerApp/instructor/pending_office_hours.html",
+            {
+                "user": user,
+                "courses": course_options,
+                "staff_list": staff_list,
+                "selected_course": selected_course,
+                "selected_staff": selected_staff,
+                "days": days,
+                "rows": rows,
+                "pending_count": pending_count,
+            }
+        )
 
 
 class InstructorAvailabilityView(View):
