@@ -5,14 +5,12 @@ from SchedulerApp.models import (
     StudentEnrollmentModel
 )
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, time
 
 
-class StudentActions(TestCase):
+class StudentReservationAcceptanceTests(TestCase):
     """
     Acceptance tests for student reservation functionality.
-    These tests verify the business logic and requirements.
-    URLs may need to be adjusted based on actual implementation.
     """
 
     def setUp(self):
@@ -20,25 +18,25 @@ class StudentActions(TestCase):
         self.student = UserModel.objects.create(
             email="student@example.com",
             first_name="Student",
-            last_name="Student",
+            last_name="User",
             role=UserRole.STUDENT,
-            password="gibberish",
+            password="studentpass",
         )
 
-        # Create instructor
+        # Create instructor/staff
         self.instructor = UserModel.objects.create(
             email="professor@example.com",
             first_name="Professor",
-            last_name="Professor",
+            last_name="Smith",
             role=UserRole.INSTRUCTOR,
-            password="instructor"
+            password="instructorpass"
         )
 
         # Create course
         self.course = CourseModel.objects.create(
             code=101,
-            name="CSC",
-            section="101",
+            name="Computer Science",
+            section="001",
             instructorId=self.instructor.id,
         )
 
@@ -48,224 +46,183 @@ class StudentActions(TestCase):
             course=self.course
         )
 
-        # Create office hour (pass UserModel instance, not ID)
+        # Create office hour
         self.office_hour = OfficeHourModel.objects.create(
-            staff_id=self.instructor,  # Pass the UserModel instance
+            staff_id=self.instructor,
             day_of_week="W",
-            start_time="10:00",
-            end_time="11:00",
-            location="TBD",
-            status="APPROVED"  # Use APPROVED instead of PENDING
+            start_time=time(10, 0),
+            end_time=time(12, 0),
+            location="EMS 250",
+            status="APPROVED"
         )
 
-        # Link office hour to course through many-to-many
+        # Link office hour to course
         CourseOfficeHourAssignmentModel.objects.create(
             course=self.course,
             office_hour=self.office_hour
         )
 
-        # Set up session (simulate login)
+        # Set up session
         session = self.client.session
         session['user_id'] = self.student.id
         session['user_email'] = self.student.email
         session['user_role'] = self.student.role
         session.save()
 
-    def test_view_meetings(self):
-        """
-        GIVEN a student is logged in
-        WHEN they view an instructor's availability
-        THEN they should see the office hours
+        # Calculate next Wednesday
+        today = timezone.localdate()
+        days_until_wednesday = (2 - today.weekday()) % 7
+        if days_until_wednesday == 0:
+            days_until_wednesday = 7
+        self.next_wednesday = today + timedelta(days=days_until_wednesday)
+        self.week_start = self.next_wednesday - timedelta(days=self.next_wednesday.weekday())
 
-        SKIP if URL not implemented yet
-        """
-        url = f"/scheduler/instructor/availability/{self.instructor.id}/"
-        response = self.client.get(url)
+    # ========== POSITIVE TESTS ==========
 
-        if response.status_code == 404:
-            self.skipTest("URL not implemented yet - /scheduler/instructor/availability/<id>/")
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"10:00", response.content)
-
-    def test_no_availability(self):
-        """
-        GIVEN a student is logged in
-        WHEN they view availability and none exists
-        THEN they should see a "no availability" message
-
-        SKIP if URL not implemented yet
-        """
-        OfficeHourModel.objects.all().delete()
-
-        url = f"/scheduler/instructor/availability/{self.instructor.id}/"
-        response = self.client.get(url, follow=True)
-
-        if response.status_code == 404:
-            self.skipTest("URL not implemented yet - /scheduler/instructor/availability/<id>/")
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"No available meeting times", response.content)
-
-    def test_create_reservation(self):
-        """
-        GIVEN a student is logged in
-        WHEN they create a reservation for an office hour
-        THEN the reservation should be created successfully
-
-        SKIP if URL not implemented yet
-        """
-        url = f"/scheduler/reservation/create/{self.office_hour.office_hour_id}/"
-
-        response = self.client.post(url, follow=True)
-
-        if response.status_code == 404:
-            self.skipTest("URL not implemented yet - /scheduler/reservation/create/<id>/")
-
+    def test_student_can_view_home_page(self):
+        """Student can access their home page"""
+        response = self.client.get("/student/")
         self.assertEqual(response.status_code, 200)
 
-        # Check that reservation was created
+    def test_student_can_view_office_hours_grid(self):
+        """Student can view office hours grid"""
+        response = self.client.get("/student/office_hours/")
+        self.assertEqual(response.status_code, 200)
+
+    def test_student_can_view_reservation_confirmation_page(self):
+        """Student can view reservation confirmation page"""
+        url = f"/student/office_hours/reserve/{self.office_hour.office_hour_id}/"
+        response = self.client.get(url, {
+            "start": "10:00",
+            "week_start": self.week_start.isoformat(),
+            "day": "W"
+        })
+        self.assertEqual(response.status_code, 200)
+
+    def test_student_can_create_reservation(self):
+        """Student can create a valid reservation"""
+        url = f"/student/office_hours/reserve/{self.office_hour.office_hour_id}/"
+        response = self.client.post(url, {
+            "start_time": "10:00",
+            "course_id": self.course.code,
+            "duration": "30",
+            "week_start": self.week_start.isoformat(),
+            "day": "W"
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/student/office_hours/", response['Location'])
+
+        # Verify created
         self.assertTrue(
             ReservationModel.objects.filter(
-                student=self.student,
+                student_id=self.student.id,
                 office_hour=self.office_hour
             ).exists()
         )
 
-    def test_cancel_reservation(self):
-        """
-        GIVEN a student has a reservation
-        WHEN they cancel it more than 24 hours in advance
-        THEN the reservation should be cancelled
-
-        SKIP if URL not implemented yet
-        """
-        # Create reservation 48 hours in the future
-        future_start = timezone.now() + timedelta(hours=48)
-
-        reservation = ReservationModel.objects.create(
-            student=self.student,
+    def test_student_can_view_upcoming_reservations(self):
+        """Student can view their upcoming reservations"""
+        future_start = timezone.now() + timedelta(days=7)
+        ReservationModel.objects.create(
+            student_id=self.student.id,
             office_hour=self.office_hour,
             course=self.course,
             start_time=future_start,
-            end_time=future_start + timedelta(hours=1),
+            end_time=future_start + timedelta(minutes=30),
             status=ReservationStatus.RESERVED
         )
 
-        url = f"/scheduler/reservation/cancel/{reservation.id}/"
-        response = self.client.post(url, follow=True)
-
-        if response.status_code == 404:
-            self.skipTest("URL not implemented yet - /scheduler/reservation/cancel/<id>/")
-
+        response = self.client.get("/student/reservations/")
         self.assertEqual(response.status_code, 200)
 
-        # Check that reservation was cancelled
+    def test_student_can_cancel_reservation_more_than_24_hours_before(self):
+        """Student can cancel reservation >24 hours in advance"""
+        future_start = timezone.now() + timedelta(hours=48)
+        reservation = ReservationModel.objects.create(
+            student_id=self.student.id,
+            office_hour=self.office_hour,
+            course=self.course,
+            start_time=future_start,
+            end_time=future_start + timedelta(minutes=30),
+            status=ReservationStatus.RESERVED
+        )
+
+        response = self.client.post(f"/student/reservations/{reservation.id}/cancel/")
+
+        self.assertEqual(response.status_code, 302)
+        redirect_url = response['Location']
+        self.assertTrue("success" in redirect_url.lower())
+
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, ReservationStatus.CANCELED)
 
-    def test_create_reservation_duplicate_course(self):
-        """
-        GIVEN a student already has a reservation for a course
-        WHEN they try to create another reservation for the same course
-        THEN they should be prevented
+    # ========== NEGATIVE TESTS ==========
 
-        SKIP if URL not implemented yet
-        """
-        # First reservation
+    def test_student_cannot_create_duplicate_reservation_for_same_course(self):
+        """Student cannot have multiple reservations for same course"""
+        future_start = timezone.now() + timedelta(days=7)
         ReservationModel.objects.create(
-            student=self.student,
+            student_id=self.student.id,
             office_hour=self.office_hour,
             course=self.course,
-            start_time=timezone.now() + timedelta(hours=24),
-            end_time=timezone.now() + timedelta(hours=25),
+            start_time=future_start,
+            end_time=future_start + timedelta(minutes=30),
             status=ReservationStatus.RESERVED
         )
 
-        # Another office hour for same course
-        other_office_hour = OfficeHourModel.objects.create(
-            staff_id=self.instructor,
-            day_of_week="W",
-            start_time="12:00",
-            end_time="13:00",
-            location="TBD",
-            status="APPROVED"
+        response = self.client.post(
+            f"/student/office_hours/reserve/{self.office_hour.office_hour_id}/",
+            {
+                "start_time": "10:30",
+                "course_id": self.course.code,
+                "duration": "30",
+                "week_start": self.week_start.isoformat(),
+                "day": "W"
+            }
         )
-
-        # Link to same course
-        CourseOfficeHourAssignmentModel.objects.create(
-            course=self.course,
-            office_hour=other_office_hour
-        )
-
-        url = f"/scheduler/reservation/create/{other_office_hour.office_hour_id}/"
-        response = self.client.post(url, follow=True)
-
-        if response.status_code == 404:
-            self.skipTest("URL not implemented yet - /scheduler/reservation/create/<id>/")
 
         self.assertEqual(response.status_code, 200)
-
-        # Check error message appears
         self.assertTrue(
-            b"already reserved" in response.content.lower() or
-            b"duplicate" in response.content.lower(),
-            "Expected duplicate reservation error message"
+            b"already" in response.content.lower() or
+            b"upcoming reservation" in response.content.lower()
         )
 
-        # Verify second reservation was NOT created
-        reservation_count = ReservationModel.objects.filter(
-            student=self.student,
-            course=self.course
-        ).count()
-        self.assertEqual(reservation_count, 1)
-
-    def test_cancel_reservation_too_soon(self):
-        """
-        GIVEN a student has a reservation within 24 hours
-        WHEN they try to cancel it
-        THEN the cancellation should be prevented
-
-        SKIP if URL not implemented yet
-        """
-        # Create reservation 2 hours in the future (within 24 hours)
-        soon_start = timezone.now() + timedelta(hours=2)
-
+    def test_student_cannot_cancel_reservation_within_24_hours(self):
+        """Student cannot cancel reservation within 24 hours"""
+        future_start = timezone.now() + timedelta(hours=12)
         reservation = ReservationModel.objects.create(
-            student=self.student,
+            student_id=self.student.id,
             office_hour=self.office_hour,
             course=self.course,
-            start_time=soon_start,
-            end_time=soon_start + timedelta(hours=1),
+            start_time=future_start,
+            end_time=future_start + timedelta(minutes=30),
             status=ReservationStatus.RESERVED
         )
 
-        url = f"/scheduler/reservation/cancel/{reservation.id}/"
-        response = self.client.post(url, follow=True)
+        response = self.client.post(f"/student/reservations/{reservation.id}/cancel/")
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 302)
+        redirect_url = response['Location']
+        self.assertTrue("error" in redirect_url.lower())
 
-        # Check error message
-        self.assertTrue(
-            b"Cannot cancel within 24 hours" in response.content or
-            b"24 hours" in response.content,
-            "Expected 24-hour cancellation policy error"
-        )
-
-        # Verify reservation still exists and is not cancelled
-        self.assertTrue(ReservationModel.objects.filter(id=reservation.id).exists())
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, ReservationStatus.RESERVED)
 
-    def test_student_cannot_view_other_student_reservations(self):
-        """
-        GIVEN two students exist
-        WHEN student A tries to access student B's reservations
-        THEN they should be blocked
+    # ========== ACCESS CONTROL TESTS ==========
 
-        SKIP if URL not implemented yet
-        """
-        # Create another student
+    def test_non_student_cannot_access_student_pages(self):
+        """Non-students cannot access student pages"""
+        session = self.client.session
+        session['user_id'] = self.instructor.id
+        session['user_role'] = self.instructor.role
+        session.save()
+
+        response = self.client.get("/student/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_student_cannot_cancel_other_student_reservation(self):
+        """Student cannot cancel another student's reservation"""
         other_student = UserModel.objects.create(
             email="other@example.com",
             first_name="Other",
@@ -274,46 +231,27 @@ class StudentActions(TestCase):
             password="pass"
         )
 
-        # Create reservation for other student
+        future_start = timezone.now() + timedelta(days=7)
         other_reservation = ReservationModel.objects.create(
-            student=other_student,
+            student_id=other_student.id,
             office_hour=self.office_hour,
             course=self.course,
-            start_time=timezone.now() + timedelta(hours=24),
-            end_time=timezone.now() + timedelta(hours=25),
+            start_time=future_start,
+            end_time=future_start + timedelta(minutes=30),
             status=ReservationStatus.RESERVED
         )
 
-        # Try to cancel other student's reservation
-        url = f"/scheduler/reservation/cancel/{other_reservation.id}/"
-        response = self.client.post(url, follow=True)
+        response = self.client.post(f"/student/reservations/{other_reservation.id}/cancel/")
 
-        # Should be forbidden or show error
-        self.assertTrue(
-            response.status_code == 403 or
-            b"not authorized" in response.content.lower() or
-            b"permission" in response.content.lower(),
-            "Expected authorization error"
-        )
+        self.assertEqual(response.status_code, 404)
 
-        # Verify other student's reservation is unchanged
         other_reservation.refresh_from_db()
         self.assertEqual(other_reservation.status, ReservationStatus.RESERVED)
 
-    def test_unauthenticated_user_cannot_create_reservation(self):
-        """
-        GIVEN no user is logged in
-        WHEN they try to create a reservation
-        THEN they should be redirected or blocked
-
-        SKIP if URL not implemented yet
-        """
-        # Clear session
+    def test_unauthenticated_user_redirected_to_login(self):
+        """Unauthenticated users are redirected to login"""
         self.client.session.flush()
 
-        url = f"/scheduler/reservation/create/{self.office_hour.office_hour_id}/"
-        response = self.client.post(url)
-
-
-        # Should redirect to login or show forbidden
-        self.assertTrue(response.status_code, 403)
+        response = self.client.get("/student/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response['Location'])

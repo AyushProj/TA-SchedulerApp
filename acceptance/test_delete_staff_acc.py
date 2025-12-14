@@ -90,7 +90,7 @@ class TestAdminDeleteStaffAcc(TestCase):
 
             # Should redirect to staff list after deletion
             self.assertEqual(response.status_code, 302)
-            self.assertEqual(response.url, "/admin/staff/")
+            self.assertEqual(response['Location'], "/admin/staff/")
 
             # The other admin account will be deleted (bug in your view)
             # Your view only checks: if staff.email == "admin@uwm.edu"
