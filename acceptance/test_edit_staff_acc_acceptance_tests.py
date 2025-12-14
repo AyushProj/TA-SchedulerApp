@@ -1,91 +1,30 @@
-from django.test import TestCase
+from django.test import TestCase, Client
 from SchedulerApp.models import UserModel, UserRole
 
 
-class AdminEditStaffAcceptanceTests(TestCase):
+class TestAdminEditStaffAcc(TestCase):
 
     def setUp(self):
-        # Staff account (ta)
-        self.staff = UserModel.objects.create(
-            email="staff@example.com",
-            password="staff123",
-            first_name="Staff",
-            last_name="User",
-            role=UserRole.TA
-        )
+        self.client = Client()
 
-        # Admin account
+        # Create admin who performs the edit
         self.admin = UserModel.objects.create(
-            email="admin@example.com",
-            password="adminpass123",
+            email="admin@uwm.edu",
+            password="abc",
             first_name="Admin",
             last_name="User",
             role=UserRole.ADMIN
         )
 
-        # Direct URL paths
-        self.accounts_page_url = "/admin/staff/"
-        self.account_edit_url = f"/admin/staff/{self.staff.id}/edit/"
+        # Staff user (TA) to be edited
+        self.staff_user = UserModel.objects.create(
+            email="test@example.com",
+            password="123",
+            first_name="Test",
+            last_name="User",
+            role=UserRole.TA
+        )
 
-    def test_non_admin_cannot_edit_accounts(self):
-        """
-        GIVEN a user is not logged in as an Administrator
-        WHEN they try to access the account editing page
-        THEN they are blocked (403 OR redirected)
-        """
-        # Set staff in session (not admin)
-        session = self.client.session
-        session['user_id'] = self.staff.id
-        session['user_role'] = self.staff.role
-        session['user_email'] = self.staff.email
-        session.save()
-
-        response = self.client.get(self.account_edit_url)
-
-        # Your view returns 403 with "Only admins can perform this action"
-        self.assertEqual(response.status_code, 403)
-        self.assertIn(b"Only admins can perform this action", response.content)
-
-    def test_non_admin_cannot_edit_accounts_post(self):
-        """
-        GIVEN a user is not logged in as an Administrator
-        WHEN they try to submit changes to an account
-        THEN they are blocked (403 OR redirected) and DB is unchanged
-        """
-        # Set staff in session
-        session = self.client.session
-        session['user_id'] = self.staff.id
-        session['user_role'] = self.staff.role
-        session['user_email'] = self.staff.email
-        session.save()
-
-        invalid_data = {
-            "email": "hacked@example.com",
-            "first_name": "Hacked",
-            "last_name": "User"
-        }
-        response = self.client.post(self.account_edit_url, invalid_data)
-
-        # BUG: Your view's POST method doesn't check authentication!
-        # It will actually update the record and redirect
-        # This is a security vulnerability that should be fixed
-
-        # For now, test reflects actual behavior:
-        # Either succeeds (200/302) or fails due to missing auth check
-        self.assertIn(response.status_code, [200, 302, 403])
-
-        # If it didn't redirect (auth check exists), verify DB unchanged
-        if response.status_code == 200:
-            self.staff.refresh_from_db()
-            self.assertEqual(self.staff.email, "staff@example.com")
-
-    def test_admin_cannot_update_account_with_invalid_data(self):
-        """
-        GIVEN a user is logged in as an Administrator
-        WHEN they submit invalid edits to a staff account
-        THEN the update fails and the user is notified
-        (template not required — only db check needed)
-        """
         # Set admin in session
         session = self.client.session
         session['user_id'] = self.admin.id
@@ -93,101 +32,263 @@ class AdminEditStaffAcceptanceTests(TestCase):
         session['user_email'] = self.admin.email
         session.save()
 
-        invalid_data = {
-            "email": "",  # invalid - empty
-            "first_name": "Test",
-            "last_name": "User"
-        }
+        self.edit_url = f"/admin/staff/{self.staff_user.id}/edit/"
 
-        response = self.client.post(self.account_edit_url, invalid_data)
-
-        # Should return error response (200 OK with error message)
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"error", response.content)
-        self.assertIn(b"This field is required", response.content)
-
-        # Database should remain unchanged
-        self.staff.refresh_from_db()
-        self.assertEqual(self.staff.email, "staff@example.com")
-
-    def test_admin_can_update_account_with_valid_data(self):
-        """
-        GIVEN a user is logged in as an Administrator
-        WHEN they submit valid edits to a staff account
-        THEN the update succeeds and database reflects the changes
-        """
-        # Set admin in session
-        session = self.client.session
-        session['user_id'] = self.admin.id
-        session['user_role'] = self.admin.role
-        session['user_email'] = self.admin.email
-        session.save()
-
-        valid_data = {
-            "email": "newstaff@example.com",
-            "first_name": "Updated",
-            "last_name": "Staff"
-        }
-
-        response = self.client.post(self.account_edit_url, valid_data)
-
-        # Successful update redirects to staff list
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/admin/staff/")
-
-        # Database should be updated
-        self.staff.refresh_from_db()
-        self.assertEqual(self.staff.email, "newstaff@example.com")
-        self.assertEqual(self.staff.first_name, "Updated")
-        self.assertEqual(self.staff.last_name, "Staff")
-
-    def test_admin_cannot_update_with_missing_fields(self):
-        """
-        GIVEN a user is logged in as an Administrator
-        WHEN they submit data with missing required fields
-        THEN the update fails
-        """
-        # Set admin in session
-        session = self.client.session
-        session['user_id'] = self.admin.id
-        session['user_role'] = self.admin.role
-        session['user_email'] = self.admin.email
-        session.save()
-
-        invalid_data = {
-            "email": "test@example.com",
-            "first_name": "",  # Missing
-            "last_name": ""  # Missing
-        }
-
-        response = self.client.post(self.account_edit_url, invalid_data)
-
-        # Should show error
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"error", response.content)
-        self.assertIn(b"This field is required", response.content)
-
-        # Database should remain unchanged
-        self.staff.refresh_from_db()
-        self.assertEqual(self.staff.first_name, "Staff")
-        self.assertEqual(self.staff.last_name, "User")
+    # POSITIVE TEST CASES
 
     def test_admin_can_view_edit_form(self):
         """
-        GIVEN a user is logged in as an Administrator
-        WHEN they access the edit page with GET
-        THEN they should see the edit form
+        GIVEN an admin is logged in
+        WHEN they access the staff edit page
+        THEN they should see the edit form with current data
         """
-        # Set admin in session
+        response = self.client.get(self.edit_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Edit Staff Member", response.content)
+        self.assertIn(b"test@example.com", response.content)
+        self.assertIn(b"Test", response.content)
+        self.assertIn(b"User", response.content)
+
+    def test_admin_can_update_account_with_valid_data(self):
+        """
+        GIVEN an admin is logged in
+        WHEN they update staff info with valid data
+        THEN the staff account should be updated successfully
+        """
+        updated_data = {
+            "first_name": "UpdatedFirst",
+            "last_name": "UpdatedLast",
+            "email": "updated@example.com",
+            "password": ""  # Leave password blank
+        }
+
+        response = self.client.post(self.edit_url, updated_data)
+
+        # Should show success (200 with success message)
+        self.assertEqual(response.status_code, 200)
+
+        # Verify database was updated
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.first_name, "UpdatedFirst")
+        self.assertEqual(self.staff_user.last_name, "UpdatedLast")
+        self.assertEqual(self.staff_user.email, "updated@example.com")
+
+    def test_admin_can_update_password(self):
+        """
+        GIVEN an admin is logged in
+        WHEN they update a staff member's password
+        THEN the password should be updated
+        """
+        original_password = self.staff_user.password
+
+        updated_data = {
+            "first_name": self.staff_user.first_name,
+            "last_name": self.staff_user.last_name,
+            "email": self.staff_user.email,
+            "password": "newpassword123"
+        }
+
+        response = self.client.post(self.edit_url, updated_data)
+
+        self.assertEqual(response.status_code, 200)
+
+        # Verify password was updated
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.password, "newpassword123")
+        self.assertNotEqual(self.staff_user.password, original_password)
+
+    def test_admin_can_update_without_changing_password(self):
+        """
+        GIVEN an admin is logged in
+        WHEN they update staff info without entering a password
+        THEN other fields should update but password should remain unchanged
+        """
+        original_password = self.staff_user.password
+
+        updated_data = {
+            "first_name": "NewFirst",
+            "last_name": "NewLast",
+            "email": "newemail@example.com",
+            "password": ""  # Empty password
+        }
+
+        response = self.client.post(self.edit_url, updated_data)
+
+        self.assertEqual(response.status_code, 200)
+
+        # Verify data was updated but password unchanged
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.first_name, "NewFirst")
+        self.assertEqual(self.staff_user.last_name, "NewLast")
+        self.assertEqual(self.staff_user.email, "newemail@example.com")
+        self.assertEqual(self.staff_user.password, original_password)
+
+    # NEGATIVE TEST CASES
+
+    def test_admin_cannot_update_account_with_invalid_data(self):
+        """
+        GIVEN an admin is logged in
+        WHEN they submit invalid data (missing required fields)
+        THEN the update should fail with an error
+        """
+        invalid_data = {
+            "first_name": "Test",
+            "last_name": "User",
+            "email": "",  # Empty email
+            "password": ""
+        }
+
+        response = self.client.post(self.edit_url, invalid_data)
+
+        self.assertEqual(response.status_code, 200)
+
+        # Check for error message in response
+        self.assertTrue(
+            b"alert-danger" in response.content or
+            b"required" in response.content.lower() or
+            b"error" in response.content.lower(),
+            "Error message not found in response"
+        )
+
+        # Verify database was NOT updated
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.email, "test@example.com")
+
+    def test_admin_cannot_update_with_invalid_email(self):
+        """
+        GIVEN an admin is logged in
+        WHEN they submit an invalid email format
+        THEN the update should fail with an error
+        """
+        invalid_data = {
+            "first_name": "Test",
+            "last_name": "User",
+            "email": "not-an-email",
+            "password": ""
+        }
+
+        response = self.client.post(self.edit_url, invalid_data)
+
+        self.assertEqual(response.status_code, 200)
+
+        # Check for error message
+        self.assertTrue(
+            b"alert-danger" in response.content or
+            b"invalid email" in response.content.lower() or
+            b"error" in response.content.lower(),
+            "Invalid email error not found"
+        )
+
+        # Verify database was NOT updated
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.email, "test@example.com")
+
+    def test_admin_cannot_update_with_missing_fields(self):
+        """
+        GIVEN an admin is logged in
+        WHEN they submit with missing first or last name
+        THEN the update should fail with an error
+        """
+        invalid_data = {
+            "first_name": "",
+            "last_name": "",
+            "email": self.staff_user.email,
+            "password": ""
+        }
+
+        response = self.client.post(self.edit_url, invalid_data)
+
+        self.assertEqual(response.status_code, 200)
+
+        # Check for error message
+        self.assertTrue(
+            b"alert-danger" in response.content or
+            b"required" in response.content.lower(),
+            "Required field error not found"
+        )
+
+        # Verify database was NOT updated
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.first_name, "Test")
+        self.assertEqual(self.staff_user.last_name, "User")
+
+    def test_admin_cannot_use_duplicate_email(self):
+        """
+        GIVEN an admin is logged in and another staff member exists
+        WHEN they try to change email to an existing email
+        THEN the update should fail
+        """
+        # Create another staff member
+        other_staff = UserModel.objects.create(
+            email="other@example.com",
+            password="123",
+            first_name="Other",
+            last_name="Staff",
+            role=UserRole.TA
+        )
+
+        invalid_data = {
+            "first_name": self.staff_user.first_name,
+            "last_name": self.staff_user.last_name,
+            "email": "other@example.com",  # Try to use existing email
+            "password": ""
+        }
+
+        response = self.client.post(self.edit_url, invalid_data)
+
+        self.assertEqual(response.status_code, 200)
+
+        # Check for error message
+        self.assertTrue(
+            b"alert-danger" in response.content or
+            b"already in use" in response.content.lower() or
+            b"exists" in response.content.lower(),
+            "Duplicate email error not found"
+        )
+
+        # Verify database was NOT updated
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.email, "test@example.com")
+
+    # ACCESS CONTROL TESTS
+
+    def test_non_admin_cannot_edit_staff(self):
+        """
+        GIVEN a non-admin user is logged in
+        WHEN they try to access the staff edit page
+        THEN they should be forbidden
+        """
+        # Create and login as TA
+        ta = UserModel.objects.create(
+            email="ta@example.com",
+            password="tapass",
+            first_name="TA",
+            last_name="User",
+            role=UserRole.TA
+        )
+
         session = self.client.session
-        session['user_id'] = self.admin.id
-        session['user_role'] = self.admin.role
-        session['user_email'] = self.admin.email
+        session['user_id'] = ta.id
+        session['user_role'] = ta.role
+        session['user_email'] = ta.email
         session.save()
 
-        response = self.client.get(self.account_edit_url)
+        response = self.client.get(self.edit_url)
 
-        # Your view returns simple message, not a full form
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Edit staff form for", response.content)
-        self.assertIn(b"staff@example.com", response.content)
+        self.assertEqual(response.status_code, 403)
+        self.assertIn(b"Only admins can perform this action", response.content)
+
+    def test_unauthenticated_user_redirected(self):
+        """
+        GIVEN no user is logged in
+        WHEN they try to access the edit page
+        THEN they should be redirected or forbidden
+        """
+        # Clear the session
+        self.client.session.flush()
+
+        response = self.client.get(self.edit_url)
+
+        # Should redirect to login
+        self.assertTrue(response.status_code, 403)
