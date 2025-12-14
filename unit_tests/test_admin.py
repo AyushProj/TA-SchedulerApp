@@ -1,4 +1,6 @@
 from django.test import TestCase
+
+from SchedulerApp.models import UserRole
 from classes.Admin import Administrator
 
 
@@ -11,6 +13,69 @@ class TestAdministrator(TestCase):
             first_name="John",
             last_name="Doe"
         )
+
+    # constructor behavior
+    def test_constructor_initialization(self):
+        admin = Administrator(
+            email="admin2@uwm.edu",
+            first_name="Jane",
+            last_name="Smith"
+        )
+
+        # No constructor error
+        self.assertIsNone(admin.error)
+
+        # Values correctly stored on the object
+        self.assertEqual(admin.email, "admin2@uwm.edu")
+        self.assertEqual(admin.first_name, "Jane")
+        self.assertEqual(admin.last_name, "Smith")
+
+        # Must be the correct ENUM, not a string
+        self.assertEqual(admin.role, UserRole.ADMIN)
+
+    def test_constructor_invalid_email(self):
+        admin = Administrator(
+            email="invalid-email",
+            first_name="John",
+            last_name="Doe"
+        )
+        self.assertIsNotNone(admin.error)
+
+    def test_constructor_empty_first_name(self):
+        admin = Administrator(
+            email="admin@uwm.edu",
+            first_name="",
+            last_name="Doe"
+        )
+        self.assertIsNotNone(admin.error)
+
+    def test_constructor_empty_last_name(self):
+        admin = Administrator(
+            email="admin@uwm.edu",
+            first_name="John",
+            last_name=""
+        )
+        self.assertIsNotNone(admin.error)
+
+    def test_constructor_first_name_too_long(self):
+        long_name = "A" * 500  # definitely exceeds max_length
+        admin = Administrator(
+            email="admin@uwm.edu",
+            first_name=long_name,
+            last_name="Doe"
+        )
+        self.assertIsNotNone(admin.error)
+
+    def test_constructor_last_name_too_long(self):
+        long_name = "B" * 500
+        admin = Administrator(
+            email="admin@uwm.edu",
+            first_name="John",
+            last_name=long_name
+        )
+        self.assertIsNotNone(admin.error)
+
+
 
     #test for create_course
     def test_create_course_valid(self):
