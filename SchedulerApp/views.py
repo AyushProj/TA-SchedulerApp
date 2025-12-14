@@ -22,7 +22,7 @@ from SchedulerApp.models import (
     ReservationModel,
     ReservationStatus,
     OfficeHourModel,
-    StaffAssignmentModel,
+    StaffAssignmentModel, TardyReportModel,
 
 )
 
@@ -1414,7 +1414,17 @@ class InstructorStudentEditView(View):
 
 class InstructorReportTardyView(View):
     def get(self, request):
-        return HttpResponse("Tardy report")
+        reports = TardyReportModel.objects.all()
+
+        for r in reports:
+            if r.absent:
+                r.status = "Absent"
+            elif r.tardy:
+                r.status = "Tardy"
+            else:
+                r.status = "Present"
+
+        return render(request, "SchedulerApp/instructor/report_list.html", {"reports": reports})
 
 
 class InstructorReportNoShowView(View):
