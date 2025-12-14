@@ -975,15 +975,19 @@ class TAUpcomingReservationsView(View):
         )
 
 class TARecordAttendanceView(View):
+    def get(self, request):
+        return render(request, "SchedulerApp/ta/record_attendance.html")
+
     def post(self, request):
-        email = request.POST.get("email", "")
+        email = request.POST.get("email")
         student_id = int(request.POST.get("student_id", 0))
         reservation_id = int(request.POST.get("reservation_id", 0))
         status = request.POST.get("attendance", "")
 
         ta = TA(email=email)
         result = ta.record_attendance(student_id, reservation_id, status)
-        return HttpResponse(str(result))
+        #reload fields
+        return redirect(request.path)
 
 
 # =============================================================================
