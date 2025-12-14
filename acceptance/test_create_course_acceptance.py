@@ -149,7 +149,7 @@ class AdminCreateCourseAcceptanceTests(TestCase):
         else:
             # If view doesn't check auth, at minimum course shouldn't be created
             # or should fail due to admin.create_course() validation
-            self.assertIn(response.status_code, [200, 302, 403])
+            self.assertEqual(response.status_code, 403)
 
     def test_admin_can_view_create_form(self):
         # GIVEN a logged-in admin
