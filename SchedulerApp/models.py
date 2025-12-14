@@ -16,8 +16,8 @@ class UserRole(models.TextChoices):
 class UserModel(models.Model):
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=255)
-    first_name = models.CharField(max_length=100, null=True, blank=True, default=" ")
-    last_name = models.CharField(max_length=100, null=True, blank=True, default=" ")
+    first_name = models.CharField(max_length=100, null=True, blank=True)
+    last_name = models.CharField(max_length=100, null=True, blank=True)
 
     role = models.CharField(
         max_length=20,

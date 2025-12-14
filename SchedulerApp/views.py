@@ -105,7 +105,7 @@ class LoginView(View):
 
         # Check if student needs to complete setup (no name)
         if user.role == UserRole.STUDENT:
-            if not user.first_name or not user.last_name:
+            if not user.first_name  or not user.last_name:
                 return redirect("setup")  # Redirect to setup page
 
         # Redirect based on role
