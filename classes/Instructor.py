@@ -318,8 +318,6 @@ class Instructor(Staff):
                         student = UserModel.objects.create(
                             email=email,
                             password=temp_password,
-                            first_name=" ",
-                            last_name=" ",
                             role=UserRole.STUDENT,
                         )
                         results["created"] += 1
