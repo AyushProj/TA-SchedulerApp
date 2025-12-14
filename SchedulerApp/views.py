@@ -986,6 +986,19 @@ class TARecordAttendanceView(View):
         return HttpResponse(str(result))
 
 
+class TAOfficeHoursView(View):
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can view this page.")
+
+        # Base: only OH for this TA (they can still filter further)
+        base_qs = OfficeHourModel.objects.filter(staff_id=user.id)
+        context = build_office_hours_week_context(user, request, base_queryset=base_qs)
+        return render(request, "SchedulerApp/view_office_hours.html", context)
+
+
 # =============================================================================
 # INSTRUCTOR — PLACEHOLDERS ONLY
 # =============================================================================
