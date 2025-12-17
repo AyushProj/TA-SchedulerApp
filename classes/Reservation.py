@@ -11,6 +11,23 @@ from SchedulerApp.models import (
 
 
 class Reservation:
+    def __init__(
+            self,
+            office_hour_id=None,
+            student_id=None,
+            course_id=None,
+            start_time=None,
+            end_time=None,
+            status=None,
+    ):
+        self.office_hour_id = office_hour_id
+        self.student_id = student_id
+        self.course_id = course_id
+        self.start_time = start_time
+        self.end_time = end_time
+        self.status = status
+
+
     # ------------------------------------------------------------
     # CREATE RESERVATION
     # ------------------------------------------------------------

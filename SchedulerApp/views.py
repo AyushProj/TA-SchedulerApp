@@ -22,7 +22,8 @@ from SchedulerApp.models import (
     ReservationModel,
     ReservationStatus,
     OfficeHourModel,
-    StaffAssignmentModel,
+    StaffAssignmentModel, 
+    TardyReportModel,
     CourseOfficeHourAssignmentModel
 )
 
@@ -1000,15 +1001,19 @@ class TAUpcomingReservationsView(View):
         )
 
 class TARecordAttendanceView(View):
+    def get(self, request):
+        return render(request, "SchedulerApp/ta/record_attendance.html")
+
     def post(self, request):
-        email = request.POST.get("email", "")
+        email = request.POST.get("email")
         student_id = int(request.POST.get("student_id", 0))
         reservation_id = int(request.POST.get("reservation_id", 0))
         status = request.POST.get("attendance", "")
 
         ta = TA(email=email)
         result = ta.record_attendance(student_id, reservation_id, status)
-        return HttpResponse(str(result))
+        #reload fields
+        return redirect(request.path)
 
 
 class TAOfficeHoursView(View):
@@ -1563,7 +1568,17 @@ class InstructorStudentEditView(View):
 
 class InstructorReportTardyView(View):
     def get(self, request):
-        return HttpResponse("Tardy report")
+        reports = TardyReportModel.objects.all()
+
+        for r in reports:
+            if r.absent:
+                r.status = "Absent"
+            elif r.tardy:
+                r.status = "Tardy"
+            else:
+                r.status = "Present"
+
+        return render(request, "SchedulerApp/instructor/report_list.html", {"reports": reports})
 
 
 class InstructorReportNoShowView(View):
