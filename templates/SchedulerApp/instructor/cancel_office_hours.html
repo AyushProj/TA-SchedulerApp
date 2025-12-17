@@ -1,0 +1,105 @@
+{% extends "SchedulerApp/base.html" %}
+{% block title %}Cancel Office Hours{% endblock %}
+
+{% block content %}
+<style>
+  body { background-color: #0d0b18 !important; }
+
+  .instructor-banner {
+    background: linear-gradient(135deg, #5a0bdc, #7b2ff7);
+    padding: 40px;
+    border-radius: 18px;
+    margin-bottom: 35px;
+    box-shadow: 0 0 25px rgba(150, 70, 255, 0.4);
+  }
+  .instructor-banner h1 {
+    color: #f3e9ff;
+    text-shadow: 0 0 18px rgba(200, 120, 255, 0.7);
+    font-weight: 700;
+  }
+
+  .course-section { margin-top: 40px; }
+  .course-section h2 {
+    color: #a5d6a7;
+    text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+    margin-bottom: 20px;
+  }
+
+  .course-card {
+    background: #1a152a;
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(155, 80, 255, 0.3);
+    box-shadow: 0 0 12px rgba(120, 50, 200, 0.3);
+    transition: 0.25s ease-in-out;
+  }
+  .course-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 20px rgba(150, 70, 255, 0.7);
+  }
+  .course-card h3 { color: #e7d9ff; margin-bottom: 10px; }
+  .course-card p { color: #c8e6c9; margin-bottom: 10px; }
+
+  .action-btn {
+    padding: 12px 25px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    border: none;
+    margin-right: 10px;
+    margin-bottom: 10px;
+    transition: 0.22s ease-in-out;
+    cursor: pointer;
+  }
+
+  .btn-delete { background: #e53935; color: white; }
+  .btn-delete:hover { background: #ef5350; box-shadow: 0 0 15px rgba(229, 57, 53, 0.8); }
+
+  .msg {
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin: 10px 0 20px 0;
+    font-weight: 600;
+  }
+  .msg-success { background: rgba(76, 175, 80, 0.18); color: #c8e6c9; border: 1px solid rgba(76,175,80,0.35); }
+  .msg-error { background: rgba(229, 57, 53, 0.18); color: #ffcdd2; border: 1px solid rgba(229,57,53,0.35); }
+</style>
+
+<div class="instructor-banner">
+  <h1>Cancel Office Hours</h1>
+</div>
+
+<div class="container">
+  <div class="course-section">
+    <h2>✅ Approved Office Hours</h2>
+
+    {% if success %}
+      <div class="msg msg-success">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+      <div class="msg msg-error">{{ error }}</div>
+    {% endif %}
+
+    {% if office_hours %}
+      {% for oh in office_hours %}
+        <div class="course-card">
+          <h3>{{ oh.staff_name }}</h3>
+          <p><strong>Courses:</strong> {{ oh.courses }}</p>
+          <p><strong>Time:</strong> {{ oh.day }} — {{ oh.start }} to {{ oh.end }}</p>
+
+          <form method="post" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="office_hour_id" value="{{ oh.id }}">
+            <button type="submit" class="action-btn btn-delete">
+              🗑️ Delete
+            </button>
+          </form>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:#c8e6c9;">No approved office hours found.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

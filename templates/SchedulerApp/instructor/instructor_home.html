@@ -101,10 +101,7 @@
                     👥 Manage Students
                 </button>
 
-                <button class="action-btn btn-oh"
-                        onclick="window.location.href='{% url 'instructor_office_hours' course_id=course.code %}'">
-                    🕐 Office Hours
-                </button>
+
 
                 <button class="action-btn btn-report"
                         onclick="window.location.href='{% url 'instructor_report_tardy' %}'">
@@ -121,15 +118,28 @@
     <div class="course-section">
         <h2>⚡ Quick Actions</h2>
 
-        <button class="action-btn btn-report"
-                onclick="window.location.href='{% url 'instructor_pending_office_hours' %}'">
-            📅 Pending Office Hours
-        </button>
+
 
         <button class="action-btn btn-report"
                 onclick="window.location.href='{% url 'instructor_report_create' %}'">
             ✏️ Create Report
         </button>
+
+        <button class="action-btn btn-oh"
+                onclick="window.location.href='{% url 'instructor_office_hours' %}'">
+            🕐 Office Hours
+        </button>
+
+         <button class="action-btn btn-oh"
+                onclick="window.location.href='{% url 'instructor_pending_office_hours' %}'">
+            📅 Pending Office Hours
+        </button>
+
+        <button class="action-btn btn-oh"
+                 onclick="window.location.href='{% url 'instructor_cancel_office_hours' %}'">
+  🗑️            Cancel Office Hours
+        </button>
+
     </div>
 </div>
 

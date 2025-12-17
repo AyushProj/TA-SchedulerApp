@@ -1028,7 +1028,7 @@ class TAOfficeHoursView(View):
 # INSTRUCTOR — PLACEHOLDERS ONLY
 # =============================================================================
 class InstructorOfficeHoursView(View):
-    def get(self, request, course_id):
+    def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.INSTRUCTOR:
             return HttpResponseForbidden("Only instructors can view this page.")
@@ -1146,6 +1146,71 @@ class InstructorHomeView(View):
             }
         )
 
+
+class InstructorCancelOfficeHoursView(View):
+    def get(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can access this page.")
+
+
+        my_courses = CourseModel.objects.filter(instructorId=user.id)
+
+
+        approved_oh_qs = (
+            OfficeHourModel.objects
+            .filter(
+                status="APPROVED",
+                course_assignments__course__in=my_courses,
+            )
+            .select_related("staff_id")
+            .prefetch_related("course_assignments__course")
+            .distinct()
+            .order_by("day_of_week", "start_time", "office_hour_id")
+        )
+
+        office_hours = []
+        for oh in approved_oh_qs:
+            staff = oh.staff_id
+            courses = [a.course for a in oh.course_assignments.all()]
+            course_labels = ", ".join(f"{c.code} ({c.section})" for c in courses) if courses else "—"
+
+            office_hours.append({
+                "id": oh.office_hour_id,
+                "staff_name": f"{staff.first_name} {staff.last_name}",
+                "courses": course_labels,
+                "day": oh.day_of_week,
+                "start": oh.start_time.strftime("%I:%M %p"),
+                "end": oh.end_time.strftime("%I:%M %p"),
+            })
+
+        return render(
+            request,
+            "SchedulerApp/instructor/cancel_office_hours.html",
+            {
+                "user": user,
+                "office_hours": office_hours,
+                "success": request.GET.get("success", ""),
+                "error": request.GET.get("error", ""),
+            },
+        )
+
+    def post(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can perform this action.")
+
+        oh_id = request.POST.get("office_hour_id")
+        if not oh_id:
+            return redirect(reverse("instructor_cancel_office_hours") + "?error=Missing office hour id.")
+
+        oh_service = Office_hours()
+        ok = oh_service.delete(int(oh_id))
+
+        if not ok:
+            return redirect(reverse("instructor_cancel_office_hours") + "?error=Office hour not found.")
+
+        return redirect(reverse("instructor_cancel_office_hours") + "?success=Office hour deleted.")
 
 class InstructorStudentManageView(View):
     """
