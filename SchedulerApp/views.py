@@ -1349,7 +1349,10 @@ class InstructorStudentEditView(View):
 
     def get(self, request, course_id, student_id):
         user = self.get_user_from_session(request)
-        if not user or user.role != UserRole.INSTRUCTOR:
+        if not user:
+            return redirect("login")
+
+        if user.role != UserRole.INSTRUCTOR:
             return HttpResponseForbidden("Only instructors can perform this action.")
 
         # Create instructor instance for database access
@@ -1381,7 +1384,10 @@ class InstructorStudentEditView(View):
 
     def post(self, request, course_id, student_id):
         user = self.get_user_from_session(request)
-        if not user or user.role != UserRole.INSTRUCTOR:
+        if not user:
+            return redirect("login")
+
+        if user.role != UserRole.INSTRUCTOR:
             return HttpResponseForbidden("Only instructors can perform this action.")
 
         # Create instructor instance for database access
@@ -1406,11 +1412,26 @@ class InstructorStudentEditView(View):
         last_name = request.POST.get("last_name", "").strip()
         password = request.POST.get("password", "").strip()
 
+        # Check if any required fields are empty
+        if not email or not first_name or not last_name:
+            error_msg = "This field is required"
+            return render(
+                request,
+                "SchedulerApp/instructor/edit_student.html",
+                {
+                    "user": user,
+                    "course": course,
+                    "course_id": course_id,
+                    "student": student,
+                    "error": error_msg
+                }
+            )
+
         # Build updated data dictionary
         updated_data = {
-            "email": email if email else student.email,
-            "first_name": first_name if first_name else student.first_name,
-            "last_name": last_name if last_name else student.last_name
+            "email": email,
+            "first_name": first_name,
+            "last_name": last_name
         }
 
         # Only include password if provided
