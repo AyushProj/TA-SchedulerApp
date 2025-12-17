@@ -78,6 +78,53 @@ class TestReservation(TestCase):
             status="reserved"
         )
 
+    # Default Constructor
+    def test_reservation_init_assigns_values(self):
+        end_time = self.sample_start + datetime.timedelta(hours=1)
+
+        reservation = Reservation(
+            office_hour_id=self.office_hour.office_hour_id,
+            student_id=self.student.id,
+            course_id=self.course.code,
+            start_time=self.sample_start,
+            end_time=end_time,
+            status="Reserved"
+        )
+
+        self.assertEqual(reservation.office_hour_id, self.office_hour.office_hour_id)
+        self.assertEqual(reservation.student_id, self.student.id)
+        self.assertEqual(reservation.course_id, self.course.code)
+        self.assertEqual(reservation.start_time, self.sample_start)
+        self.assertEqual(reservation.end_time, end_time)
+        self.assertEqual(reservation.status, "Reserved")
+
+    def test_reservation_init_defaults(self):
+        reservation = Reservation()
+
+        self.assertIsNone(reservation.office_hour_id)
+        self.assertIsNone(reservation.student_id)
+        self.assertIsNone(reservation.course_id)
+        self.assertIsNone(reservation.start_time)
+        self.assertIsNone(reservation.end_time)
+        self.assertIsNone(reservation.status)
+
+    def test_reservation_init_allows_invalid_types(self):
+        reservation = Reservation(
+            office_hour_id="not an int",
+            student_id=[],
+            course_id={},
+            start_time="not datetime",
+            end_time=123,
+            status=999
+        )
+
+        self.assertEqual(reservation.office_hour_id, "not an int")
+        self.assertEqual(reservation.student_id, [])
+        self.assertEqual(reservation.course_id, {})
+        self.assertEqual(reservation.start_time, "not datetime")
+        self.assertEqual(reservation.end_time, 123)
+        self.assertEqual(reservation.status, 999)
+
     # -----------------------------------------------------
     # BASIC CREATION TEST
     # -----------------------------------------------------
