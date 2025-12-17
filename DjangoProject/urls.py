@@ -67,8 +67,10 @@ path(
     path("instructor/", views.InstructorHomeView.as_view(), name="instructor_home"),
 
     # Office Hours
+    path("instructor/office-hours/cancel/", views.InstructorCancelOfficeHoursView.as_view(), name="instructor_cancel_office_hours"),
+
     path(
-        "instructor/courses/<int:course_id>/office_hours/",
+        "instructor/courses/office_hours/",
         views.InstructorOfficeHoursView.as_view(),
         name="instructor_office_hours"
     ),
