@@ -752,8 +752,33 @@ class TAHomeView(View):
         if not user or user.role != UserRole.TA:
             return HttpResponseForbidden("Only TAs can access this page.")
 
-        return render(request, "SchedulerApp/ta/home.html", {"user": user})
+        denied_qs = OfficeHourModel.objects.filter(staff_id=user.id, status="DENIED").order_by("office_hour_id")
 
+        return render(
+            request,
+            "SchedulerApp/ta/home.html",
+            {
+                "user": user,
+                "denied_office_hours": denied_qs,
+            },
+        )
+
+class TAClearDeniedOfficeHoursView(View):
+    def post(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can perform this action.")
+
+        denied_ids = list(
+            OfficeHourModel.objects.filter(staff_id=user.id, status="DENIED")
+            .values_list("office_hour_id", flat=True)
+        )
+
+        oh_service = Office_hours()
+        for oh_id in denied_ids:
+            oh_service.delete(oh_id)   # uses Office_hours.py delete()
+
+        return redirect("ta_home")
 
 
 class TAOfficeHoursView(View):
@@ -1037,12 +1062,12 @@ class InstructorOfficeHourApproveView(View):
         office_hour = get_object_or_404(OfficeHourModel, office_hour_id=pk)
 
         if office_hour.status != "PENDING":
-            return redirect('instructor_pending_reservations')
+            return redirect('instructor_pending_office_hours')
 
         office_hour.status = "APPROVED"
         office_hour.save()
 
-        return redirect('instructor_pending_reservations')
+        return redirect('instructor_pending_office_hours')
 
 
 class InstructorOfficeHourDenyView(View):
@@ -1055,12 +1080,12 @@ class InstructorOfficeHourDenyView(View):
         office_hour = get_object_or_404(OfficeHourModel, office_hour_id=pk)
 
         if office_hour.status != "PENDING":
-            return redirect('instructor_pending_reservations')
+            return redirect('instructor_pending_office_hours')
 
         office_hour.status = "DENIED"
         office_hour.save()
 
-        return redirect('instructor_pending_reservations')
+        return redirect('instructor_pending_office_hours')
 
 
 class InstructorStudentCreateView(View):
@@ -1489,7 +1514,7 @@ class InstructorReportCreateView(View):
         return HttpResponse("Report created")
 
 
-class InstructorPendingReservationsView(View):
+class InstructorPendingOfficeHoursView(View):
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
 
@@ -2169,6 +2194,7 @@ def build_office_hours_week_context(user, request, base_queryset=None):
         base_queryset
         or OfficeHourModel.objects.all()
     )
+    oh_qs = oh_qs.filter(status="APPROVED")
     oh_qs = oh_qs.select_related("staff_id").prefetch_related("course_assignments__course")
 
     # Apply filters

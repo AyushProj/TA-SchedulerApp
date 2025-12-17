@@ -89,6 +89,34 @@
 </div>
 
 
+<!-- ========== Denied Office Hours Notification ========== -->
+{% if denied_office_hours %}
+<div class="container" style="margin-bottom: 20px;">
+    <div class="ta-card" style="border: 1px solid rgba(255, 0, 120, 0.6);">
+        <h3 style="margin-bottom: 10px;">Denied Office Hours Proposal</h3>
+        <p style="margin-bottom: 15px;">
+            You have {{ denied_office_hours|length }} denied office hour{{ denied_office_hours|length|pluralize }}.
+            Click OK to remove them.
+        </p>
+
+        <ul style="margin-bottom: 15px;">
+            {% for oh in denied_office_hours %}
+                <li>
+                    #{{ oh.office_hour_id }} — {{ oh.day_of_week }} {{ oh.start_time }}–{{ oh.end_time }} ({{ oh.location }})
+                </li>
+            {% endfor %}
+        </ul>
+
+        <form method="post" action="{% url 'ta_clear_denied_office_hours' %}">
+            {% csrf_token %}
+            <button type="submit" class="action-btn btn-upcoming" style="max-width: 220px;">
+                OK
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
 <!-- ========== CARD GRID ========== -->
 <div class="container">
     <div class="row g-4">

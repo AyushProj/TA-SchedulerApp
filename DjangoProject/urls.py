@@ -135,8 +135,8 @@ path(
     # Upcoming Reservations
     path(
         "instructor/pending/",
-        views.InstructorPendingReservationsView.as_view(),
-        name="instructor_pending_reservations"
+        views.InstructorPendingOfficeHoursView.as_view(),
+        name="instructor_pending_office_hours"
     ),
     path(
         "instructor/office_hours/approve/<int:pk>/",
@@ -162,6 +162,8 @@ path(
     path("ta/", views.TAHomeView.as_view(), name="ta_home"),
 
     path("ta/office_hours/", views.TAOfficeHoursView.as_view(), name="ta_office_hours"),
+    path("ta/office-hours/denied/clear/", views.TAClearDeniedOfficeHoursView.as_view(), name="ta_clear_denied_office_hours"),
+
     path("ta/office_hours/propose/", views.TAProposeOfficeHoursView.as_view(), name="ta_office_hours_propose"),
     path("ta/office_hours/<int:course_id>/", views.TAOfficeHoursForCourseView.as_view(), name="ta_office_hours_for_course"),
     path(
