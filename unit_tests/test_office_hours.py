@@ -7,6 +7,58 @@ from classes.User import User
 
 class TestOffice_hours(TestCase):
 
+    def test_officehour_init_assigns_values(self):
+        start = datetime.time(9, 0)
+        end = datetime.time(10, 0)
+
+        oh = Office_hours(
+            staff_id=self.ta.id,
+            day_of_week="Monday",
+            course_ids=[10101],
+            start_time=start,
+            end_time=end,
+            location="E100",
+            status="PENDING"
+        )
+
+        self.assertEqual(oh.staff_id, self.ta.id)
+        self.assertEqual(oh.day_of_week, "Monday")
+        self.assertEqual(oh.course_ids, [10101])
+        self.assertEqual(oh.start_time, start)
+        self.assertEqual(oh.end_time, end)
+        self.assertEqual(oh.location, "E100")
+        self.assertEqual(oh.status, "PENDING")
+
+    def test_officehour_init_defaults(self):
+        oh = Office_hours()
+
+        self.assertIsNone(oh.staff_id)
+        self.assertIsNone(oh.day_of_week)
+        self.assertIsNone(oh.course_ids)
+        self.assertIsNone(oh.start_time)
+        self.assertIsNone(oh.end_time)
+        self.assertIsNone(oh.location)
+        self.assertIsNone(oh.status)
+
+    def test_officehour_init_allows_invalid_types(self):
+        oh = Office_hours(
+            staff_id="not int",
+            day_of_week=123,
+            course_ids="not list",
+            start_time="bad time",
+            end_time=999,
+            location=456,
+            status=[]
+        )
+
+        self.assertEqual(oh.staff_id, "not int")
+        self.assertEqual(oh.day_of_week, 123)
+        self.assertEqual(oh.course_ids, "not list")
+        self.assertEqual(oh.start_time, "bad time")
+        self.assertEqual(oh.end_time, 999)
+        self.assertEqual(oh.location, 456)
+        self.assertEqual(oh.status, [])
+
     def setUp(self):
         self.oh = Office_hours()
         self.ta = UserModel.objects.create(

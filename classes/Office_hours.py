@@ -3,6 +3,27 @@ from django.core.exceptions import ObjectDoesNotExist
 
 
 class Office_hours: # must match your import
+
+    # Constructor
+    def __init__(
+            self,
+            staff_id=None,
+            day_of_week=None,
+            course_ids=None,
+            start_time=None,
+            end_time=None,
+            location=None,
+            status=None
+    ):
+        self.staff_id = staff_id
+        self.day_of_week = day_of_week
+        self.course_ids = course_ids
+        self.start_time = start_time
+        self.end_time = end_time
+        self.location = location
+        self.status = status
+
+
     @staticmethod
     def propose(staff_id, day_of_week, course_ids, start_time, end_time, location, status="PENDING"):
 
