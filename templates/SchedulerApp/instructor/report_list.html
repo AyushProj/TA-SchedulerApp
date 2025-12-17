@@ -1,0 +1,177 @@
+{% extends "SchedulerApp/base.html" %}
+
+{% block title %}Tardy Reports{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        background: #0d0b18 !important;
+        color: #e6d7ff;
+    }
+
+    h2 {
+        color: #d8c2ff;
+        text-shadow: 0 0 12px rgba(180, 90, 255, 0.7);
+        font-weight: 700;
+        margin-bottom: 25px;
+    }
+
+    /* Neon Card Wrapper */
+    .neon-card {
+        background: rgba(20, 16, 35, 0.65);
+        backdrop-filter: blur(12px);
+        border-radius: 18px;
+        padding: 30px;
+        border: 1px solid rgba(150, 70, 255, 0.25);
+        box-shadow: 0 0 35px rgba(150, 70, 255, 0.25);
+        margin-top: 25px;
+    }
+
+
+    /* Transparent table + text colors */
+    table, table * {
+        background: transparent !important;
+        color: #e6d7ff !important;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+    /* Header styling */
+    thead tr {
+        background: rgba(40, 32, 70, 0.9) !important;
+        border-radius: 10px;
+    }
+
+    thead th {
+        padding: 15px;
+        font-weight: 700;
+        color: #f0e6ff !important;
+        border: none !important;
+        text-shadow: 0 0 8px rgba(180, 120, 255, 0.7);
+    }
+
+    /* Body rows */
+    tbody tr {
+        background: rgba(26, 20, 45, 0.75) !important;
+        border-radius: 12px;
+        transition: 0.25s ease;
+    }
+
+    tbody tr:hover {
+        background: rgba(45, 35, 70, 0.9) !important;
+        box-shadow: 0 0 12px rgba(150, 70, 255, 0.4);
+    }
+
+    tbody td {
+        padding: 16px 18px !important;
+        border-top: none !important;
+        border-bottom: none !important;
+    }
+
+    /* Remove bootstrap striping */
+    .table-striped > tbody > tr:nth-of-type(odd),
+    .table-striped > tbody > tr:nth-of-type(even) {
+        background: rgba(26, 20, 45, 0.75) !important;
+    }
+
+    /* Create Button */
+    .btn-create {
+        background: linear-gradient(90deg, #8b5dff, #612bff);
+        border: none;
+        color: white;
+        padding: 12px 25px;
+        border-radius: 12px;
+        font-weight: 600;
+        box-shadow: 0 0 20px rgba(130, 80, 255, 0.7);
+        transition: 0.2s;
+    }
+    .btn-create:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 28px rgba(150, 90, 255, 1);
+    }
+
+    .btn-edit {
+        background: #7f61ff;
+        border: none;
+        color: white;
+        padding: 8px 18px;
+        border-radius: 10px;
+        font-weight: 600;
+        box-shadow: 0 0 12px rgba(130, 80, 255, 0.6);
+        transition: 0.2s;
+    }
+    .btn-edit:hover {
+        background: #9c80ff;
+        box-shadow: 0 0 18px rgba(150, 90, 255, 1);
+        transform: translateY(-1px);
+    }
+
+    .btn-delete {
+        background: #e94057;
+        border: none;
+        color: white;
+        padding: 8px 18px;
+        border-radius: 10px;
+        font-weight: 600;
+        box-shadow: 0 0 10px rgba(255, 70, 80, 0.4);
+        transition: 0.2s;
+    }
+    .btn-delete:hover {
+        background: #ff5167;
+        box-shadow: 0 0 15px rgba(255, 77, 109, 0.8);
+        transform: translateY(-1px);
+    }
+
+</style>
+
+<!-- Header Row -->
+<div class="d-flex justify-content-between align-items-center mt-3 mb-4">
+    <h2>All Tardy Reports</h2>
+</div>
+
+<!-- Table Card -->
+<div class="neon-card">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Reporter</th>
+                <th>Student ID</th>
+                <th>Status</th>
+                <th>Date Created</th>
+                <th style="width: 90px;"></th>
+                <th style="width: 90px;"></th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for r in reports %}
+                <tr>
+                    <td>{{ r.reporter.email }}</td>
+                    <td>{{ r.student_id }}</td>
+                    <td>{{ r.status }}</td>
+                    <td>{{ r.timestamp }}</td>
+
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if reports|length == 0 %}
+        <p class="text-center text-muted">No Reports found.</p>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{% url 'instructor_home' %}" class="btn-create">
+            Back
+        </a>
+    </div>
+
+</div>
+
+
+{% endblock %}

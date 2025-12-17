@@ -1,3 +1,5 @@
+from django.template.context_processors import request
+
 from classes.Staff import Staff
 from django.utils import timezone
 from SchedulerApp.models import OfficeHourModel, UserModel, ReservationModel, ReservationStatus, TardyReportModel
@@ -8,7 +10,7 @@ class TA(Staff):
 
     def __init__(self, email="", first_name="", last_name=""):
         super().__init__(email=email, first_name=first_name, last_name=last_name, password="DefaultPassword", role="ta")
-
+        self.email = email
 
     def propose_office_hours(self, start, end, software):
         try:
@@ -88,6 +90,7 @@ class TA(Staff):
 
         try:
             ta_record = UserModel.objects.filter(email=self.email).first()
+
             if ta_record and (tardy or absent):
                 try:
                     TardyReportModel.objects.create(
@@ -97,9 +100,15 @@ class TA(Staff):
                         absent=absent,
                         timestamp=timezone.now(),
                     )
-                except Exception:
+                except Exception as e:
+                    import traceback
+                    print("could not create report:", e.__class__.__name__, e)
+                    traceback.print_exc()
+                    return "could not create report"
                     pass
         except Exception:
+            print("email not found")
+            return "email not found"
             pass
 
         return "Successfully recorded attendance"
