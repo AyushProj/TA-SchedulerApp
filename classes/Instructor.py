@@ -33,7 +33,7 @@ class Instructor(Staff):
         )
 
     # ------------------------------------------------------------------
-    # PROPOSE OFFICE HOURS
+    # PROPOSE OFFICE HOURS - Currently is not being used.
     # ------------------------------------------------------------------
     def propose_office_hours(self, start, end, software):
         try:

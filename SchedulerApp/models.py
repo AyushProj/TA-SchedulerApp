@@ -117,10 +117,11 @@ class TardyReportModel(models.Model):
     timestamp = models.DateTimeField()
 
     class Meta:
-        db_table = "SchedulerApp_tardyreport" #the table is named tardyreport without model
+        db_table = "SchedulerApp_tardyreportmodel"
 
     def __str__(self):
         return f"Report #{self.pk} by ta {self.reporter_id} for Student {self.student_id} - Tardy: {self.tardy}, Absent: {self.absent} at {self.timestamp}"
+
 class ReservationStatus(models.TextChoices):
     RESERVED = "Reserved"
     CANCELED = "Canceled"

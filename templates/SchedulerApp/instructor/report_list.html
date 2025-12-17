@@ -27,8 +27,13 @@
         box-shadow: 0 0 35px rgba(150, 70, 255, 0.25);
         margin-top: 25px;
     }
-
-
+    /* Neon No Reports Text */
+    .no-reports-like-header{
+    font-weight: 700;
+    color: #f0e6ff !important;
+    text-shadow: 0 0 8px rgba(180, 120, 255, 0.7);
+    letter-spacing: .3px;
+}
     /* Transparent table + text colors */
     table, table * {
         background: transparent !important;
@@ -162,8 +167,9 @@
     </table>
 
     {% if reports|length == 0 %}
-        <p class="text-center text-muted">No Reports found.</p>
+        <p class="text-center no-reports-like-header">No Reports found.</p>
     {% endif %}
+
 
     <div class="mt-4">
         <a href="{% url 'instructor_home' %}" class="btn-create">
