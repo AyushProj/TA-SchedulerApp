@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,31 +14,76 @@
     <style>
         body {
             min-height: 100vh;
-            background: linear-gradient(135deg, #1a0f2e, #2d1b4e, #41206b);
+            background:
+                linear-gradient(
+                    rgba(0, 0, 0, 0.25),
+                    rgba(0, 0, 0, 0.25)
+                ),
+                url("{% static 'Image.png' %}") center center / cover no-repeat;
+
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             font-family: "Inter", sans-serif;
         }
 
+        /* ================= LOGIN CARD ================= */
         .login-card {
-            background: #0b0a13;
-            border-radius: 22px;
-            padding: 40px 45px;
+            position: relative;
+            margin-top: 200px;
+
+            background: radial-gradient(
+                circle at top,
+                #1a0f2e 0%,
+                #0b0a13 70%
+            );
+
+            border-radius: 20px;
+            padding: 44px 46px 52px;
             width: 420px;
-            box-shadow: 0 0 25px rgba(150, 70, 255, 0.4);
-            border: 1px solid rgba(180, 120, 255, 0.2);
+
+            border: 2px solid rgba(160, 90, 255, 0.55);
+
+            box-shadow:
+                0 0 35px rgba(140, 70, 255, 0.65),
+                inset 0 0 18px rgba(180, 100, 255, 0.25);
+
+            backdrop-filter: blur(6px);
         }
 
+        /* Shield notch */
+        .login-card::after {
+            content: "";
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+
+            width: 0;
+            height: 0;
+
+            border-left: 28px solid transparent;
+            border-right: 28px solid transparent;
+            border-top: 20px solid #0b0a13;
+
+            filter: drop-shadow(0 0 10px rgba(140, 70, 255, 0.9));
+        }
+
+        /* ================= TITLE ================= */
         .login-title {
-            color: #d7b7ff;
+            color: #dcb7ff;
             text-align: center;
-            margin-bottom: 25px;
-            font-size: 32px;
+            margin-bottom: 22px;
+            font-size: 34px;
             font-weight: 700;
-            text-shadow: 0 0 10px rgba(180, 90, 255, 1);
+            letter-spacing: 0.5px;
+
+            text-shadow:
+                0 0 12px rgba(180, 90, 255, 1),
+                0 0 24px rgba(140, 70, 255, 0.9);
         }
 
+        /* ================= FORM ================= */
         label {
             color: #e4d3ff;
             font-weight: 500;
@@ -58,34 +104,46 @@
             color: #fff;
         }
 
-        .neon-login-btn {
-            background: #6a00ff;
-            color: white;
-            font-weight: 600;
-            padding: 10px;
-            width: 100%;
-            border-radius: 12px;
-            border: none;
-            transition: 0.25s ease-in-out;
-            box-shadow: 0 0 12px rgba(150, 70, 255, 0.8);
-        }
-
-        .neon-login-btn:hover {
-            background: #8f33ff;
-            transform: translateY(-2px);
-            box-shadow: 0 0 20px rgba(180, 90, 255, 1);
-        }
-
-        .alert-danger {
-            background: rgba(255, 60, 80, 0.15);
-            border: 1px solid rgba(255, 80, 100, 0.4);
-            color: #ff7e92;
-            border-radius: 10px;
-        }
-
         ::placeholder {
             color: #e8ddff !important;
             opacity: 1;
+        }
+
+        /* ================= BUTTON ================= */
+        .neon-login-btn {
+            background: linear-gradient(180deg, #7b1fff, #5a00e6);
+            color: white;
+            font-weight: 600;
+            padding: 12px;
+            width: 100%;
+            border-radius: 14px;
+            border: none;
+
+            box-shadow:
+                0 0 22px rgba(150, 70, 255, 1),
+                inset 0 0 10px rgba(200, 130, 255, 0.6);
+
+            transition: all 0.25s ease-in-out;
+        }
+
+        .neon-login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                0 0 30px rgba(180, 90, 255, 1),
+                inset 0 0 14px rgba(220, 160, 255, 0.7);
+        }
+
+        /* ================= ERROR ================= */
+        .alert-danger {
+            background: rgba(120, 20, 30, 0.9);
+            border: 1px solid rgba(255, 90, 110, 0.7);
+            color: #ffd6dc;
+
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: 500;
+
+            box-shadow: 0 0 18px rgba(255, 60, 80, 0.6);
         }
     </style>
 </head>
@@ -105,7 +163,6 @@
     <form method="POST" action="" autocomplete="off">
         {% csrf_token %}
 
-        <!-- EMAIL -->
         <div class="mb-3">
             <label for="email" class="form-label">Email</label>
             <input
@@ -118,7 +175,6 @@
             >
         </div>
 
-        <!-- PASSWORD -->
         <div class="mb-3">
             <label for="password" class="form-label">Password</label>
             <input
@@ -131,16 +187,13 @@
             >
         </div>
 
-        <!-- BUTTON -->
         <button type="submit" class="neon-login-btn">
             Log In
         </button>
-
     </form>
 
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
 </body>
 </html>
