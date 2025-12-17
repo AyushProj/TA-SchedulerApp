@@ -22,9 +22,8 @@ from SchedulerApp.models import (
     ReservationModel,
     ReservationStatus,
     OfficeHourModel,
-    StaffAssignmentModel, 
-    TardyReportModel,
-    CourseOfficeHourAssignmentModel
+    StaffAssignmentModel,
+    CourseOfficeHourAssignmentModel, ReservationAttendanceStatus
 )
 
 
@@ -1566,33 +1565,30 @@ class InstructorStudentEditView(View):
         )
 
 
-class InstructorReportTardyView(View):
+class InstructorReportsView(View):
     def get(self, request):
-        reports = TardyReportModel.objects.all()
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.INSTRUCTOR:
+            return HttpResponseForbidden("Only instructors can access this page.")
+
+
+        reports = ReservationModel.objects.filter(
+            course__course_assignments__staff=user,
+            attendance_status__in=[
+                ReservationAttendanceStatus.ABSENT,
+                ReservationAttendanceStatus.TARDY,
+            ]
+        )
 
         for r in reports:
-            if r.absent:
-                r.status = "Absent"
-            elif r.tardy:
-                r.status = "Tardy"
+            if r.attendance_status == ReservationAttendanceStatus.ABSENT:
+                r.attendance_label = "Absent"
+            elif r.attendance_status == ReservationAttendanceStatus.TARDY:
+                r.attendance_label = "Tardy"
             else:
-                r.status = "Present"
+                r.attendance_label = "Present"
 
         return render(request, "SchedulerApp/instructor/report_list.html", {"reports": reports})
-
-
-class InstructorReportNoShowView(View):
-    def get(self, request):
-        return HttpResponse("No-show report")
-
-
-class InstructorReportCreateView(View):
-    def get(self, request):
-        return HttpResponse("Create report form")
-
-    def post(self, request):
-        return HttpResponse("Report created")
-
 
 class InstructorPendingOfficeHoursView(View):
     def get(self, request):
@@ -1717,10 +1713,6 @@ class InstructorPendingOfficeHoursView(View):
             }
         )
 
-
-class InstructorAvailabilityView(View):
-    def get(self, request, instructor_id):
-        return HttpResponse("Instructor availability")
 
 
 # =============================================================================

@@ -8,11 +8,11 @@ from SchedulerApp.models import (
     UserModel,
     ReservationModel,
     ReservationStatus,
-    TardyReportModel,
     CourseModel,
     StudentEnrollmentModel,
     UserRole,
     CourseOfficeHourAssignmentModel,
+    ReservationAttendanceStatus
 )
 
 
@@ -136,50 +136,23 @@ class Instructor(Staff):
     # ------------------------------------------------------------------
     # RECORD ATTENDANCE
     # ------------------------------------------------------------------
-    def record_attendance(self, student_id, reservation_id, attendance):
-        att = (attendance or "").strip().lower()
+    def record_attendance(self, reservation_id, attendance):
+        att = (attendance.value if hasattr(attendance, "value") else str(attendance or "")).strip().lower()
 
-        new_status = ReservationStatus.RESERVED
-        tardy_flag = False
-        absent_flag = False
-
+        new_attendance = None
         if att == "attended":
-            new_status = ReservationStatus.ATTENDED
-        elif att == "tardy":
-            tardy_flag = True
-            new_status = ReservationStatus.RESERVED
+            new_attendance = ReservationAttendanceStatus.ATTENDED
+        elif att in ("tardy", "late"):
+            new_attendance = ReservationAttendanceStatus.TARDY
         elif att == "absent":
-            new_status = ReservationStatus.ABSENT
-            absent_flag = True
+            new_attendance = ReservationAttendanceStatus.ABSENT
 
-        # Update reservation status
         try:
             r = ReservationModel.objects.filter(pk=reservation_id).first()
-            if r:
-                r.status = new_status
-                r.save()
+            if r and new_attendance is not None:
+                r.attendance_status = new_attendance
+                r.save(update_fields=["attendance_status"])
         except Exception:
-            # Swallow exceptions; still return success message for tests
-            pass
-
-        # Create tardy/absence report if needed
-        try:
-            instructor_record = UserModel.objects.filter(email=self.email).first()
-
-            if instructor_record and (tardy_flag or absent_flag):
-                try:
-                    TardyReportModel.objects.create(
-                        reporter=instructor_record,
-                        student_id=student_id,
-                        tardy=tardy_flag,
-                        absent=absent_flag,
-                        timestamp=timezone.now(),
-                    )
-                except Exception:
-                    # Inner exception handler
-                    pass
-        except Exception:
-            # Safety: don't blow up on report failure
             pass
 
         return "Successfully recorded attendance"
@@ -231,27 +204,13 @@ class Instructor(Staff):
             if not office_hours.exists():
                 return []
 
-            # Get all reservations for these office hours
-            reservations = ReservationModel.objects.filter(
-                office_hour__in=office_hours
-            )
 
-            # Get student IDs from reservations
-            student_ids = [r.student.id for r in reservations]
-
-            # Also include students enrolled in the course
-            enrolled_students = UserModel.objects.filter(
-                student_course_assignments__course=course
-            )
-            for student in enrolled_students:
-                if student.id not in student_ids:
-                    student_ids.append(student.id)
-
-            if not student_ids:
-                return []
-
-            reports = TardyReportModel.objects.filter(
-                student_id__in=student_ids
+            reports = ReservationModel.objects.filter(
+                course__course_assignments__staff=self,
+                attendance_status__in=[
+                    ReservationAttendanceStatus.ABSENT,
+                    ReservationAttendanceStatus.TARDY,
+                ]
             ).order_by("-timestamp")
 
             return list(reports)

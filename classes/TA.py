@@ -2,7 +2,8 @@ from django.template.context_processors import request
 
 from classes.Staff import Staff
 from django.utils import timezone
-from SchedulerApp.models import OfficeHourModel, UserModel, ReservationModel, ReservationStatus, TardyReportModel
+from SchedulerApp.models import OfficeHourModel, UserModel, ReservationModel, ReservationStatus, \
+    ReservationAttendanceStatus
 from django.core.exceptions import ObjectDoesNotExist
 
 
@@ -65,50 +66,24 @@ class TA(Staff):
 
         return "List of upcoming reservations"
 
-    def record_attendance(self, student_id, reservation_id, attendance):
-        att = (attendance or "").lower().strip()
+    def record_attendance(self, reservation_id, attendance):
+        att = (attendance.value if hasattr(attendance, "value") else str(attendance or "")).strip().lower()
 
-        new_status = ReservationStatus.RESERVED
-        tardy = False
-        absent = False
-
+        new_attendance = None
         if att == "attended":
-            new_status = ReservationStatus.ATTENDED
-        elif att == "tardy":
-            tardy = True
+            new_attendance = ReservationAttendanceStatus.ATTENDED
+        elif att in ("tardy", "late"):
+            new_attendance = ReservationAttendanceStatus.TARDY
         elif att == "absent":
-            new_status = ReservationStatus.ABSENT
-            absent = True
+            new_attendance = ReservationAttendanceStatus.ABSENT
 
         try:
             r = ReservationModel.objects.filter(pk=reservation_id).first()
-            if r:
-                r.status = new_status
-                r.save()
+            if r and new_attendance is not None:
+                r.attendance_status = new_attendance
+                r.save(update_fields=["attendance_status"])
         except Exception:
-            pass
-
-        try:
-            ta_record = UserModel.objects.filter(email=self.email).first()
-
-            if ta_record and (tardy or absent):
-                try:
-                    TardyReportModel.objects.create(
-                        reporter=ta_record,
-                        student_id=student_id,
-                        tardy=tardy,
-                        absent=absent,
-                        timestamp=timezone.now(),
-                    )
-                except Exception as e:
-                    import traceback
-                    print("could not create report:", e.__class__.__name__, e)
-                    traceback.print_exc()
-                    return "could not create report"
-                    pass
-        except Exception:
-            print("email not found")
-            return "email not found"
             pass
 
         return "Successfully recorded attendance"
+

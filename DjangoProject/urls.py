@@ -117,21 +117,10 @@ path(
         name="instructor_student_edit"
     ),
 
-    # Reports
     path(
         "instructor/reports/tardy/",
-        views.InstructorReportTardyView.as_view(),
-        name="instructor_report_tardy"
-    ),
-    path(
-        "instructor/reports/noshow/",
-        views.InstructorReportNoShowView.as_view(),
-        name="instructor_report_noshow"
-    ),
-    path(
-        "instructor/reports/create/",
-        views.InstructorReportCreateView.as_view(),
-        name="instructor_report_create"
+        views.InstructorReportsView.as_view(),
+        name="instructor_reports"
     ),
 
     # Upcoming Reservations
@@ -149,13 +138,6 @@ path(
         "instructor/office_hours/deny/<int:pk>/",
         views.InstructorOfficeHourDenyView.as_view(),
         name="instructor_deny_office_hour"
-    ),
-
-    # Instructor Availability
-    path(
-        "instructor/availability/<int:instructor_id>/",
-        views.InstructorAvailabilityView.as_view(),
-        name="instructor_availability"
     ),
 
 
