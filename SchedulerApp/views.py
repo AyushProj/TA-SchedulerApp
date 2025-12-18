@@ -1370,6 +1370,9 @@ class InstructorStudentUploadView(View):
             )
             results = instructor_obj.upload_student_data(emails, course)
 
+            # Add existing emails count
+            results['existing'] = results.get('existing', 0)
+
             return render(
                 request,
                 "SchedulerApp/instructor/upload_students.html",
@@ -1380,6 +1383,7 @@ class InstructorStudentUploadView(View):
                     "results": results
                 }
             )
+
 
         except Exception as e:
             return render(
