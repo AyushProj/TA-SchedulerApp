@@ -122,11 +122,12 @@
     table.oh-table th,
     table.oh-table td {
         border: 1px solid rgba(90, 60, 150, 0.7);
-        padding: 8px;
+        padding: 0;
         text-align: center;
         font-size: 0.8rem;
         color: #e7d9ff;
         vertical-align: top;
+        height: 40px;
     }
 
     table.oh-table th.time-col {
@@ -135,6 +136,7 @@
         position: sticky;
         left: 0;
         z-index: 2;
+        padding: 8px;
     }
 
     .oh-time-label {
@@ -146,22 +148,33 @@
         font-weight: 600;
         color: #f0e4ff;
         text-shadow: 0 0 10px rgba(140, 0, 255, 0.7);
+        padding: 8px;
     }
 
     .oh-cell-empty {
         background: transparent;
     }
 
-    /* Office Hour Block */
+    .oh-block-cell {
+        padding: 0 !important;
+        height: 100%;
+    }
+
+    /* Office Hour Block - now spans multiple rows with rowspan */
     .oh-block {
         background: linear-gradient(135deg, #6a00ff, #ff0077);
         border-radius: 10px;
-        padding: 10px;
-        font-size: 0.75rem;
+        padding: 16px;
+        font-size: 0.85rem;
         color: #ffffff;
         box-shadow: 0 0 10px rgba(180, 90, 255, 0.8);
-        margin-bottom: 8px;
         text-align: left;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin: 4px;
+        min-height: 100%;
     }
 
     .oh-block.pending {
@@ -169,26 +182,46 @@
         border: 2px solid #ffc107;
     }
 
+    .oh-block.approved {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: 2px solid #28a745;
+    }
+
+    .oh-block.denied {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        border: 2px solid #dc3545;
+    }
+
     .oh-block-staff {
         font-weight: 700;
-        margin-bottom: 4px;
-        font-size: 0.8rem;
+        margin-bottom: 10px;
+        font-size: 1.1rem;
+        letter-spacing: 0.3px;
     }
 
     .oh-block-courses {
-        font-size: 0.7rem;
+        font-size: 0.95rem;
+        opacity: 0.95;
+        margin-bottom: 10px;
+        line-height: 1.5;
+    }
+
+    .oh-block-time {
+        font-size: 0.9rem;
         opacity: 0.9;
-        margin-bottom: 6px;
+        margin-bottom: 12px;
+        font-weight: 500;
     }
 
     .oh-status-tag {
         display: inline-block;
-        font-size: 0.65rem;
+        font-size: 0.8rem;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        padding: 2px 6px;
-        border-radius: 4px;
-        margin-bottom: 6px;
+        letter-spacing: 0.08em;
+        padding: 5px 12px;
+        border-radius: 6px;
+        margin-bottom: 12px;
+        font-weight: 600;
     }
 
     .oh-status-PENDING {
@@ -209,20 +242,21 @@
     /* Action Buttons */
     .oh-actions {
         display: flex;
-        gap: 4px;
-        margin-top: 8px;
+        gap: 6px;
+        margin-top: 12px;
     }
 
     .oh-btn {
         flex: 1;
-        padding: 6px 8px;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 600;
+        padding: 12px 14px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 700;
         border: none;
         cursor: pointer;
         transition: 0.2s ease;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
     }
 
     .oh-btn-approve {
@@ -232,7 +266,8 @@
 
     .oh-btn-approve:hover {
         background: #218838;
-        box-shadow: 0 0 8px rgba(40, 167, 69, 0.8);
+        box-shadow: 0 0 12px rgba(40, 167, 69, 0.9);
+        transform: translateY(-1px);
     }
 
     .oh-btn-deny {
@@ -242,7 +277,8 @@
 
     .oh-btn-deny:hover {
         background: #c82333;
-        box-shadow: 0 0 8px rgba(220, 53, 69, 0.8);
+        box-shadow: 0 0 12px rgba(220, 53, 69, 0.9);
+        transform: translateY(-1px);
     }
 
     /* Pending Count Banner */
@@ -305,13 +341,13 @@
                 <button type="submit" class="btn oh-filter-btn w-100 mb-1">
                     Apply
                 </button>
-                <a href="" class="btn btn-sm oh-filter-btn w-100">
+                <a href="{% url 'instructor_pending_reservations' %}" class="btn btn-sm oh-filter-btn w-100">
                     Clear
                 </a>
             </div>
         </form>
 
-        <!-- Week-style table -->
+        <!-- Week-style table with 15-minute increments -->
         <div class="oh-table-wrapper">
             <table class="oh-table">
                 <colgroup>
@@ -337,24 +373,32 @@
                         </th>
 
                         {% for cell in row.cells %}
-                            {% if cell.entries %}
-                                <td>
-                                    {% for e in cell.entries %}
-                                        <div class="oh-block {% if e.status == 'PENDING' %}pending{% endif %}">
-                                            <div class="oh-block-staff">{{ e.staff_name }}</div>
+                            {% if cell.skip %}
+                                {# Skip this cell - it's part of a rowspan from above #}
+                            {% elif cell.entries %}
+                                {% for e in cell.entries %}
+                                    <td rowspan="{{ e.rowspan }}" class="oh-block-cell">
+                                        <div class="oh-block {{ e.status|lower }}">
+                                            <div>
+                                                <div class="oh-block-staff">{{ e.staff_name }}</div>
 
-                                            <div class="oh-block-courses">
-                                                📚
-                                                {% if e.courses %}
-                                                    {{ e.courses|join:", " }}
-                                                {% else %}
-                                                    No courses
-                                                {% endif %}
+                                                <div class="oh-block-courses">
+                                                    📚
+                                                    {% if e.courses %}
+                                                        {{ e.courses|join:", " }}
+                                                    {% else %}
+                                                        No courses
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="oh-block-time">
+                                                    🕒 {{ e.start_time }} - {{ e.end_time }}
+                                                </div>
+
+                                                <span class="oh-status-tag oh-status-{{ e.status }}">
+                                                    {{ e.status }}
+                                                </span>
                                             </div>
-
-                                            <span class="oh-status-tag oh-status-{{ e.status }}">
-                                                {{ e.status }}
-                                            </span>
 
                                             <!-- Show approve/deny buttons ONLY for PENDING -->
                                             {% if e.status == 'PENDING' %}
@@ -371,8 +415,8 @@
                                             </div>
                                             {% endif %}
                                         </div>
-                                    {% endfor %}
-                                </td>
+                                    </td>
+                                {% endfor %}
                             {% else %}
                                 <td class="oh-cell-empty"></td>
                             {% endif %}

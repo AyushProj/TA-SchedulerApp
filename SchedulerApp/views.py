@@ -1651,46 +1651,91 @@ class InstructorPendingOfficeHoursView(View):
             {'label': 'Friday', 'value': 'F', 'full_name': 'Friday'},
         ]
 
-        # Time slots from 8 AM to 8 PM
+        # Generate 15-minute time slots from 8 AM to 8 PM
         import datetime
         time_slots = []
-        for hour in range(8, 21):
-            time_slots.append(datetime.time(hour, 0))
+        for hour in range(8, 21):  # 8 AM to 8 PM
+            for minute in [0, 15, 30, 45]:
+                time_slots.append(datetime.time(hour, minute))
 
-        # Build rows
+        # Build a map of office hours by day and their time ranges
+        office_hours_map = defaultdict(list)
+
+        for assignment in office_hour_assignments:
+            oh = assignment.office_hour
+
+            # Match with full day name
+            day_match = None
+            for day in days:
+                if oh.day_of_week == day['full_name'] or oh.day_of_week == day['value']:
+                    day_match = day['full_name']
+                    break
+
+            if not day_match:
+                continue
+
+            staff = oh.staff_id
+
+            # Get all course codes for this office hour
+            course_codes = [
+                a.course.code
+                for a in CourseOfficeHourAssignmentModel.objects.filter(
+                    office_hour=oh
+                ).select_related('course')
+            ]
+
+            office_hours_map[day_match].append({
+                'id': oh.office_hour_id,
+                'staff_name': f"{staff.first_name} {staff.last_name}",
+                'courses': course_codes,
+                'status': oh.status,
+                'start_time': oh.start_time,
+                'end_time': oh.end_time,
+            })
+
+        # Build rows with 15-minute increments
+        # Track which cells should be skipped due to rowspan
+        skip_cells = set()  # (row_index, day_index)
+
         rows = []
-        for time_slot in time_slots:
+        for row_idx, time_slot in enumerate(time_slots):
             row = {
                 'time': time_slot.strftime('%I:%M %p'),
                 'cells': []
             }
 
-            for day in days:
+            for day_idx, day in enumerate(days):
+                # Check if this cell should be skipped (part of a previous rowspan)
+                if (row_idx, day_idx) in skip_cells:
+                    row['cells'].append({'skip': True})
+                    continue
+
                 entries = []
+                day_office_hours = office_hours_map.get(day['full_name'], [])
 
-                # Find office hours for this day/time
-                for assignment in office_hour_assignments:
-                    oh = assignment.office_hour
+                for oh_data in day_office_hours:
+                    # Check if this time slot is the START of the office hour
+                    if oh_data['start_time'] == time_slot:
+                        # Calculate rowspan (number of 15-minute blocks this OH covers)
+                        start_minutes = oh_data['start_time'].hour * 60 + oh_data['start_time'].minute
+                        end_minutes = oh_data['end_time'].hour * 60 + oh_data['end_time'].minute
+                        duration_minutes = end_minutes - start_minutes
+                        rowspan = duration_minutes // 15
 
-                    # FIX: Compare with full day name instead of single letter
-                    if oh.day_of_week == day['full_name'] or oh.day_of_week == day['value']:
-                        if oh.start_time <= time_slot < oh.end_time:
-                            staff = oh.staff_id  # This is already a UserModel object
+                        # Mark cells that should be skipped
+                        for i in range(1, rowspan):
+                            skip_cells.add((row_idx + i, day_idx))
 
-                            # Get all course codes for this office hour
-                            course_codes = [
-                                a.course.code
-                                for a in CourseOfficeHourAssignmentModel.objects.filter(
-                                    office_hour=oh
-                                ).select_related('course')
-                            ]
-
-                            entries.append({
-                                'id': oh.office_hour_id,
-                                'staff_name': f"{staff.first_name} {staff.last_name}",
-                                'courses': course_codes,
-                                'status': oh.status,
-                            })
+                        entries.append({
+                            'id': oh_data['id'],
+                            'staff_name': oh_data['staff_name'],
+                            'courses': oh_data['courses'],
+                            'status': oh_data['status'],
+                            'rowspan': rowspan,
+                            'start_time': oh_data['start_time'].strftime('%I:%M %p'),
+                            'end_time': oh_data['end_time'].strftime('%I:%M %p'),
+                        })
+                        break  # Only one office hour per cell start
 
                 row['cells'].append({'entries': entries})
 
