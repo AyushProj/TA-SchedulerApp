@@ -694,23 +694,6 @@ class AdminCourseSectionAssignTaView(View):
         # Reload page so lists refresh
         return redirect("admin_course_section_assign_ta", course_id=course_id)
 
-class AdminCourseOfficeHoursView(View):
-    def get(self, request, course_id):
-        user = User.get_by_id(request.session.get("user_id"))
-        if not user or user.role != UserRole.ADMIN:
-            return HttpResponseForbidden("Only admins can perform this action.")
-
-        return HttpResponse("Course office hours placeholder")
-
-
-class AdminStaffOfficeHoursView(View):
-    def get(self, request, staff_id):
-        user = User.get_by_id(request.session.get("user_id"))
-        if not user or user.role != UserRole.ADMIN:
-            return HttpResponseForbidden("Only admins can perform this action.")
-
-        return HttpResponse("Staff office hours placeholder")
-
 class AdminOfficeHoursView(View):
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
