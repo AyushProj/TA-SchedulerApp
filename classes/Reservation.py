@@ -1,12 +1,12 @@
 from datetime import datetime, timedelta
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils import timezone
-
+from django.db.models import Q
 from SchedulerApp.models import (
     ReservationModel as ReservationModel,
     ReservationStatus,
     OfficeHourModel,
-    UserModel, CourseModel
+    UserModel, CourseModel, ReservationAttendanceStatus
 )
 
 
@@ -106,6 +106,46 @@ class Reservation:
 
         return new_res.pk
 
+    @staticmethod
+    def update_attendance_status_for_staff(staff_user, reservation_id: int, attendance: str) -> bool:
+        """
+        Staff can update attendance_status ONLY for reservations that belong to their office hours.
+        Returns True if updated, False otherwise.
+        """
+
+        if not staff_user:
+            return False
+
+        # Normalize
+        att = (attendance or "").strip().lower()
+
+        allowed_map = {
+            "attended": ReservationAttendanceStatus.ATTENDED,
+            "absent": ReservationAttendanceStatus.ABSENT,
+            "tardy": ReservationAttendanceStatus.TARDY,
+            "late": ReservationAttendanceStatus.TARDY,
+        }
+
+        if att not in allowed_map:
+            return False
+
+        try:
+            r = (
+                ReservationModel.objects
+                .select_related("office_hour", "office_hour__staff_id")
+                .get(pk=reservation_id)
+            )
+        except ReservationModel.DoesNotExist:
+            return False
+
+        # Security: reservation must belong to THIS staff member
+        if not r.office_hour or r.office_hour.staff_id_id != staff_user.id:
+            return False
+
+        r.attendance_status = allowed_map[att]
+        r.save()
+        return True
+
     # ------------------------------------------------------------
     # CANCEL RESERVATION
     # ------------------------------------------------------------
@@ -184,3 +224,53 @@ class Reservation:
             return None
 
         return res.end_time
+
+    @staticmethod
+    def get_report_reservations_for_instructor(
+        instructor_user,
+        course_code: str = "",
+        student_email: str = "",
+        order: str = "recent",
+    ):
+        """
+        Returns ReservationModel queryset for tardy/absent (report) reservations visible to instructor.
+        Filters:
+          - course_code (optional)
+          - student_email (optional, exact match)
+        Order:
+          - 'recent' (default): newest first by start_time
+          - 'oldest': oldest first by start_time
+        """
+        qs = (
+            ReservationModel.objects
+            .filter(
+                course__instructorId=instructor_user.id,  # <-- FIX: instructor owns the course
+                attendance_status__in=[
+                    ReservationAttendanceStatus.ABSENT,
+                    ReservationAttendanceStatus.TARDY,
+                ],
+            )
+            .select_related("student", "course", "office_hour", "office_hour__staff_id")
+        )
+
+        course_code = (course_code or "").strip()
+        student_email = (student_email or "").strip().lower()
+        order = (order or "recent").strip().lower()
+
+        if course_code:
+
+            try:
+                qs = qs.filter(course__code=int(course_code))
+            except ValueError:
+                # if user typed non-int, force empty result instead of crashing
+                qs = qs.none()
+
+        if student_email:
+            qs = qs.filter(student__email__iexact=student_email)
+
+        if order == "oldest":
+            qs = qs.order_by("start_time")
+        else:
+            qs = qs.order_by("-start_time")
+
+        return qs

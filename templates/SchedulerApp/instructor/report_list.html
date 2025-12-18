@@ -1,177 +1,234 @@
 {% extends "SchedulerApp/base.html" %}
-
-{% block title %}Tardy Reports{% endblock %}
-
+{% block title %}Reservation Reports - Scheduler{% endblock %}
 {% block content %}
 
 <style>
     body {
-        background: #0d0b18 !important;
+        background-color: #0d0b18 !important;
         color: #e6d7ff;
     }
 
-    h2 {
+    h2.page-title {
         color: #d8c2ff;
         text-shadow: 0 0 12px rgba(180, 90, 255, 0.7);
         font-weight: 700;
-        margin-bottom: 25px;
+        margin-top: 24px;
+        margin-bottom: 10px;
     }
 
-    /* Neon Card Wrapper */
-    .neon-card {
-        background: rgba(20, 16, 35, 0.65);
-        backdrop-filter: blur(12px);
-        border-radius: 18px;
-        padding: 30px;
-        border: 1px solid rgba(150, 70, 255, 0.25);
-        box-shadow: 0 0 35px rgba(150, 70, 255, 0.25);
-        margin-top: 25px;
+    .reservations-subtitle {
+        color: #bba7ff;
+        margin-bottom: 14px;
     }
 
-
-    /* Transparent table + text colors */
-    table, table * {
-        background: transparent !important;
-        color: #e6d7ff !important;
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+        align-items: end;
     }
 
-    table {
+    .filter-bar label {
+        font-size: 0.8rem;
+        color: #d8c2ff;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .filter-bar .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 200px;
+    }
+
+    .filter-bar select, .filter-bar input {
+        background: rgba(26, 20, 45, 0.85);
+        border: 1px solid rgba(155, 120, 255, 0.35);
+        color: #e6d7ff;
+        padding: 10px 12px;
+        border-radius: 12px;
+        outline: none;
+    }
+
+    .filter-btn {
+        background: rgba(104, 80, 230, 0.2);
+        border: 1px solid rgba(155, 120, 255, 0.5);
+        color: #e6d7ff;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.18s ease-in-out;
+    }
+
+    .filter-btn:hover {
+        box-shadow: 0 0 14px rgba(150, 70, 255, 0.45);
+        transform: translateY(-1px);
+    }
+
+    /* ========== NEON TABLE (copied style from upcoming) ========== */
+    .neon-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        margin-top: 10px;
+    }
+
+    table.neon-table {
         width: 100%;
         border-collapse: separate;
-        border-spacing: 0 10px;
+        border-spacing: 0 12px;
+        color: #e6d7ff;
+        background: transparent !important;
     }
 
-    /* Header styling */
-    thead tr {
+    table.neon-table thead tr {
         background: rgba(40, 32, 70, 0.9) !important;
-        border-radius: 10px;
+        box-shadow: 0 0 12px rgba(150, 70, 255, 0.5);
     }
 
-    thead th {
-        padding: 15px;
+    table.neon-table thead th {
+        padding: 14px 12px;
+        text-transform: uppercase;
+        font-size: 0.8rem;
         font-weight: 700;
-        color: #f0e6ff !important;
+        color: #d8c2ff;
         border: none !important;
         text-shadow: 0 0 8px rgba(180, 120, 255, 0.7);
+        white-space: nowrap;
     }
 
-    /* Body rows */
-    tbody tr {
-        background: rgba(26, 20, 45, 0.75) !important;
-        border-radius: 12px;
-        transition: 0.25s ease;
+    table.neon-table tbody tr {
+        background: rgba(26, 20, 45, 0.85) !important;
+        border-radius: 14px;
+        transition: 0.18s ease-in-out;
     }
 
-    tbody tr:hover {
-        background: rgba(45, 35, 70, 0.9) !important;
-        box-shadow: 0 0 12px rgba(150, 70, 255, 0.4);
-    }
-
-    tbody td {
-        padding: 16px 18px !important;
-        border-top: none !important;
-        border-bottom: none !important;
-    }
-
-    /* Remove bootstrap striping */
-    .table-striped > tbody > tr:nth-of-type(odd),
-    .table-striped > tbody > tr:nth-of-type(even) {
-        background: rgba(26, 20, 45, 0.75) !important;
-    }
-
-    /* Create Button */
-    .btn-create {
-        background: linear-gradient(90deg, #8b5dff, #612bff);
-        border: none;
-        color: white;
-        padding: 12px 25px;
-        border-radius: 12px;
-        font-weight: 600;
-        box-shadow: 0 0 20px rgba(130, 80, 255, 0.7);
-        transition: 0.2s;
-    }
-    .btn-create:hover {
+    table.neon-table tbody tr:hover {
+        background: rgba(45, 35, 70, 0.95) !important;
         transform: translateY(-2px);
-        box-shadow: 0 0 28px rgba(150, 90, 255, 1);
+        box-shadow: 0 0 14px rgba(150, 70, 255, 0.45);
     }
 
-    .btn-edit {
-        background: #7f61ff;
-        border: none;
-        color: white;
-        padding: 8px 18px;
-        border-radius: 10px;
-        font-weight: 600;
-        box-shadow: 0 0 12px rgba(130, 80, 255, 0.6);
-        transition: 0.2s;
-    }
-    .btn-edit:hover {
-        background: #9c80ff;
-        box-shadow: 0 0 18px rgba(150, 90, 255, 1);
-        transform: translateY(-1px);
+    table.neon-table tbody td {
+        padding: 14px 12px;
+        border: none !important;
+        font-size: 0.9rem;
+        vertical-align: top;
     }
 
-    .btn-delete {
-        background: #e94057;
-        border: none;
-        color: white;
-        padding: 8px 18px;
-        border-radius: 10px;
-        font-weight: 600;
-        box-shadow: 0 0 10px rgba(255, 70, 80, 0.4);
-        transition: 0.2s;
-    }
-    .btn-delete:hover {
-        background: #ff5167;
-        box-shadow: 0 0 15px rgba(255, 77, 109, 0.8);
-        transform: translateY(-1px);
+    .pill {
+        background: rgba(104, 80, 230, 0.2);
+        border: 1px solid rgba(155, 120, 255, 0.5);
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        display: inline-block;
+        white-space: nowrap;
     }
 
+    .no-reservations {
+        padding: 18px 4px 8px 4px;
+        color: #bba7ff;
+        font-size: 0.98rem;
+        text-shadow: 0 0 8px rgba(120, 80, 255, 0.4);
+    }
+
+    a.student-link {
+        color: #d8c2ff;
+        text-decoration: underline;
+    }
 </style>
 
-<!-- Header Row -->
-<div class="d-flex justify-content-between align-items-center mt-3 mb-4">
-    <h2>All Tardy Reports</h2>
-</div>
+<div class="container px-0">
+    <h2 class="page-title">Reservation Reports</h2>
+    <p class="reservations-subtitle">
+        These are reservations marked as Tardy or Absent.
+    </p>
 
-<!-- Table Card -->
-<div class="neon-card">
-    <table class="table table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Reporter</th>
-                <th>Student ID</th>
-                <th>Status</th>
-                <th>Date Created</th>
-                <th style="width: 90px;"></th>
-                <th style="width: 90px;"></th>
-            </tr>
-        </thead>
+    <form method="get" class="filter-bar">
+        <div class="field">
+            <label for="course">Course</label>
+            <select name="course" id="course">
+                <option value="">All</option>
+                {% for c in course_options %}
+                    <option value="{{ c.code }}" {% if selected_course|stringformat:"s" == c.code|stringformat:"s" %}selected{% endif %}>
+                        {{ c.label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
 
-        <tbody>
-            {% for r in reports %}
-                <tr>
-                    <td>{{ r.reporter.email }}</td>
-                    <td>{{ r.student_id }}</td>
-                    <td>{{ r.status }}</td>
-                    <td>{{ r.timestamp }}</td>
+        <div class="field">
+            <label for="sort">Most Recent</label>
+            <select name="sort" id="sort">
+                <option value="recent" {% if sort == "recent" %}selected{% endif %}>Most recent first</option>
+                <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>Oldest first</option>
+            </select>
+        </div>
 
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+        <div class="field">
+            <label for="student">Student Email</label>
+            <input type="text" name="student" id="student" value="{{ selected_student }}" placeholder="student@uwm.edu" />
+        </div>
 
-    {% if reports|length == 0 %}
-        <p class="text-center text-muted">No Reports found.</p>
-    {% endif %}
+        <button class="filter-btn" type="submit">Apply</button>
+    </form>
 
-    <div class="mt-4">
-        <a href="{% url 'instructor_home' %}" class="btn-create">
-            Back
-        </a>
+    <div class="neon-table-wrapper">
+        {% if reports|length > 0 %}
+            <table class="neon-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Attendance Status</th>
+                        <th>Course</th>
+                        <th>TA Email</th>
+                        <th>Reservation Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in reports %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ r.student_display }}</div>
+                                <!-- click email to filter by that student -->
+                                <small>
+                                    <a class="student-link"
+                                       href="?course={{ selected_course }}&sort={{ sort }}&student={{ r.student_email }}">
+                                        {{ r.student_email }}
+                                    </a>
+                                </small>
+                            </td>
+
+                            <td>
+                                <span class="pill">{{ r.attendance }}</span>
+                            </td>
+
+                            <td>
+                                <span class="fw-semibold">{{ r.course_display }}</span>
+                            </td>
+
+                            <td>
+                                <small>{{ r.ta_email }}</small>
+                            </td>
+
+                            <td>
+                                <div>{{ r.start|date:"D, M j, Y" }}</div>
+                                <small>{{ r.start|time:"H:i" }} – {{ r.end|time:"H:i" }}</small>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="no-reservations">
+                No tardy/absence reports found for the selected filters.
+            </div>
+        {% endif %}
     </div>
-
 </div>
-
 
 {% endblock %}

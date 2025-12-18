@@ -74,16 +74,7 @@ path(
         views.InstructorOfficeHoursView.as_view(),
         name="instructor_office_hours"
     ),
-    path(
-        "instructor/courses/<int:course_id>/office_hours/create/",
-        views.InstructorOfficeHoursCreateView.as_view(),
-        name="instructor_office_hours_create"
-    ),
-    path(
-        "instructor/courses/<int:course_id>/office_hours/<int:hour_id>/pending/",
-        views.InstructorOfficeHourPendingView.as_view(),
-        name="instructor_office_hour_pending"
-    ),
+
     path(
         "instructor/courses/<int:course_id>/office_hours/<int:hour_id>/approve/",
         views.InstructorOfficeHourApproveView.as_view(),
@@ -117,23 +108,17 @@ path(
         name="instructor_student_edit"
     ),
 
-    # Reports
     path(
         "instructor/reports/tardy/",
-        views.InstructorReportTardyView.as_view(),
-        name="instructor_report_tardy"
-    ),
-    path(
-        "instructor/reports/noshow/",
-        views.InstructorReportNoShowView.as_view(),
-        name="instructor_report_noshow"
-    ),
-    path(
-        "instructor/reports/create/",
-        views.InstructorReportCreateView.as_view(),
-        name="instructor_report_create"
+        views.InstructorReportsView.as_view(),
+        name="instructor_reports"
     ),
 
+path(
+        "staff/reservations/passed",
+        views.InstructorReportsView.as_view(),
+        name="reservations_passed"
+    ),
     # Upcoming Reservations
     path(
         "instructor/pending/",
@@ -151,13 +136,21 @@ path(
         name="instructor_deny_office_hour"
     ),
 
-    # Instructor Availability
-    path(
-        "instructor/availability/<int:instructor_id>/",
-        views.InstructorAvailabilityView.as_view(),
-        name="instructor_availability"
-    ),
+    path("staff/record_attendance/", views.StaffRecordAttendanceView.as_view(), name="record_attendance"),
 
+# STAFF (shared TA + Instructor)
+
+path(
+    "staff/office_hours/propose/",
+    views.StaffProposeOfficeHoursView.as_view(),
+    name="staff_office_hours_propose",
+),
+
+path(
+    "staff/upcoming_reservations/",
+    views.StaffUpcomingReservationsView.as_view(),
+    name="staff_upcoming_reservations",
+),
 
     # ta
 
@@ -166,14 +159,9 @@ path(
     path("ta/office_hours/", views.TAOfficeHoursView.as_view(), name="ta_office_hours"),
     path("ta/office-hours/denied/clear/", views.TAClearDeniedOfficeHoursView.as_view(), name="ta_clear_denied_office_hours"),
 
-    path("ta/office_hours/propose/", views.TAProposeOfficeHoursView.as_view(), name="ta_office_hours_propose"),
+
     path("ta/office_hours/<int:course_id>/", views.TAOfficeHoursForCourseView.as_view(), name="ta_office_hours_for_course"),
-    path(
-        "ta/upcoming_reservations/",
-        views.TAUpcomingReservationsView.as_view(),
-        name="ta_upcoming_reservations",
-    ),
-    path("ta/create_report/", views.TARecordAttendanceView.as_view(), name="ta_record_attendance"),
+
 
     # STUDENT
     path("student/", views.StudentHomeView.as_view(), name="student_home"),

@@ -21,5 +21,5 @@ class Staff(User, ABC):
         pass
 
     @abstractmethod
-    def record_attendance(self, student_id, reservation_id, attendance):
+    def record_attendance(self, reservation_id, attendance):
         pass
