@@ -738,7 +738,7 @@ class AdminOfficeHoursView(View):
 
         base_qs = OfficeHourModel.objects.all()
         context = build_office_hours_week_context(user, request, base_queryset=base_qs)
-        return render(request, "SchedulerApp/view_office_hours.html", context)
+        return render(request, "SchedulerApp/staff/view_office_hours.html", context)
 
 
 # =============================================================================
@@ -783,10 +783,13 @@ class TAClearDeniedOfficeHoursView(View):
 
 class TAOfficeHoursView(View):
     def get(self, request):
-        email = request.GET.get("email", "")
-        ta = TA(email=email)
-        result = ta.view_meeting_times(0)  # your ta method signature
-        return HttpResponse(str(result))
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role != UserRole.TA:
+            return HttpResponseForbidden("Only TAs can view this page.")
+
+        base_qs = OfficeHourModel.objects.filter(staff_id=user.id)
+        context = build_office_hours_week_context(user, request, base_queryset=base_qs)
+        return render(request, "SchedulerApp/staff/view_office_hours.html", context)
 
 
 class TAOfficeHoursForCourseView(View):
@@ -807,56 +810,72 @@ DAY_CHOICES = {
     "F": "Friday",
 }
 
-class TAProposeOfficeHoursView(View):
+class StaffProposeOfficeHoursView(View):
+    def _get_courses_for_staff(self, user):
+        """
+        TA: courses from StaffAssignmentModel
+        Instructor: courses where CourseModel.instructorId == user.id
+        Returns: list of dicts {id, name} and a set of allowed ids (as strings)
+        """
+        if user.role == UserRole.INSTRUCTOR:
+            qs = CourseModel.objects.filter(instructorId=user.id).order_by("code", "section")
+            courses = [{
+                "id": str(c.code),
+                "name": f"{c.code} - {c.name} ({c.section})"
+            } for c in qs]
+            allowed = {str(c.code) for c in qs}
+            return courses, allowed
+
+        # default: TA
+        assignments = (
+            StaffAssignmentModel.objects
+            .filter(staff_id=user.id)
+            .select_related("course")
+            .order_by("course__code", "course__section")
+        )
+        courses = [{
+            "id": str(a.course.code),
+            "name": f"{a.course.code} - {a.course.name} ({a.course.section})"
+        } for a in assignments]
+        allowed = {str(a.course.code) for a in assignments}
+        return courses, allowed
+
+    def _home_url_name(self, user):
+        return "instructor_home" if user.role == UserRole.INSTRUCTOR else "ta_home"
 
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role not in [UserRole.TA, UserRole.INSTRUCTOR]:
+            return HttpResponseForbidden("Only staff can propose office hours.")
 
-        if not user or user.role != UserRole.TA:
-            return HttpResponseForbidden("Only TAs can propose office hours.")
-
-        assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
-
-        # Build dropdown list: list of dict {id, name}
-        courses = []
-        for a in assignments:
-            course = a.course
-            courses.append({
-                "id": course.code,
-                "name": f"{course.code} - {course.name} ({course.section})"
-            })
+        courses, _allowed = self._get_courses_for_staff(user)
 
         return render(
             request,
-            "SchedulerApp/ta/propose_office_hour.html",
-            {"user": user, "courses": courses, "errors": {}, "old": {}}
+            "SchedulerApp/staff/propose_office_hour.html",
+            {
+                "user": user,
+                "courses": courses,
+                "errors": {},
+                "old": {},
+                "home_url": self._home_url_name(user),
+            }
         )
 
     def post(self, request):
         user = User.get_by_id(request.session.get("user_id"))
+        if not user or user.role not in [UserRole.TA, UserRole.INSTRUCTOR]:
+            return HttpResponseForbidden("Only staff can propose office hours.")
 
-        if not user or user.role != UserRole.TA:
-            return HttpResponseForbidden("Only TAs can propose office hours.")
-
-        course_ids = request.POST.getlist("course_id")  # can be 1, or many
+        course_ids = request.POST.getlist("course_id")  # multiple select
         day = request.POST.get("day_of_week", "").strip()
         start_time = request.POST.get("start_time", "").strip()
         end_time = request.POST.get("end_time", "").strip()
         software = request.POST.get("software", "").strip()
 
-        # Re-build courses list for re-render
-        assignments = StaffAssignmentModel.objects.filter(staff_id=user.id)
-        courses = [
-            {
-                "id": a.course.code,
-                "name": f"{a.course.code} - {a.course.name} ({a.course.section})",
-            }
-            for a in assignments
-        ]
+        courses, allowed_course_ids = self._get_courses_for_staff(user)
 
-        # ---------------- VALIDATION ----------------
         errors = {}
-
         if not course_ids:
             errors["course_id"] = "Please select a course."
         if not day:
@@ -868,18 +887,22 @@ class TAProposeOfficeHoursView(View):
         if not software:
             errors["software"] = "Please choose a software."
 
+        # Validate selected courses belong to this staff user
+        for cid in course_ids:
+            if str(cid) not in allowed_course_ids:
+                errors["course_id"] = "Invalid course selection."
+                break
+
         import datetime
         start = end = None
-        if start_time and end_time and "start_time" not in errors and "end_time" not in errors:
+        if start_time and end_time:
             try:
                 start = datetime.datetime.strptime(start_time, "%H:%M").time()
                 end = datetime.datetime.strptime(end_time, "%H:%M").time()
 
-                # ---- NEW: enforce 15-minute increments ----
                 if (start.minute % 15 != 0) or (end.minute % 15 != 0):
                     errors["start_time"] = "Times must be in 15-minute increments (00, 15, 30, 45)."
                     errors["end_time"] = "Times must be in 15-minute increments (00, 15, 30, 45)."
-
                 elif end <= start:
                     errors["end_time"] = "End time must be later than start time."
 
@@ -890,33 +913,15 @@ class TAProposeOfficeHoursView(View):
         if errors:
             return render(
                 request,
-                "SchedulerApp/ta/propose_office_hour.html",
+                "SchedulerApp/staff/propose_office_hour.html",
                 {
                     "user": user,
                     "courses": courses,
                     "errors": errors,
                     "old": request.POST,
+                    "home_url": self._home_url_name(user),
                 },
             )
-
-        # Validate course IDs exist
-        for course_id in course_ids:
-            try:
-                CourseModel.objects.get(code=course_id)
-            except CourseModel.DoesNotExist:
-                errors["course_id"] = "Invalid course."
-                return render(
-                    request,
-                    "SchedulerApp/ta/propose_office_hour.html",
-                    {
-                        "user": user,
-                        "courses": courses,
-                        "errors": errors,
-                        "old": request.POST,
-                    },
-                )
-
-        # ---------------- SAVE TO DATABASE ----------------
 
         office_hour_id = Office_hours.propose(
             staff_id=user.id,
@@ -928,105 +933,127 @@ class TAProposeOfficeHoursView(View):
             status="PENDING",
         )
 
-        # SUCCESS — show success banner
         return render(
             request,
-            "SchedulerApp/ta/propose_office_hour.html",
+            "SchedulerApp/staff/propose_office_hour.html",
             {
                 "user": user,
                 "courses": courses,
                 "success": f"Office Hour submitted successfully! (ID: {office_hour_id})",
                 "errors": {},
                 "old": {},
+                "home_url": self._home_url_name(user),
             },
         )
 
 
-class TAUpcomingReservationsView(View):
+
+class StaffUpcomingReservationsView(View):
     def get(self, request):
-
         user = User.get_by_id(request.session.get("user_id"))
-
-
-        if not user or user.role != UserRole.TA:
-            return HttpResponseForbidden("Only TAs can view this page.")
+        if not user or user.role not in [UserRole.TA, UserRole.INSTRUCTOR]:
+            return HttpResponseForbidden("Only staff can view this page.")
 
         now = timezone.now()
 
-        # Upcoming reservations:
-        #   - For this TA
-        #   - status == "Reserved"
-        #   - start_time in the future
-        #   - ordered by start_time
-        reservations_qs = (
+        qs = (
             ReservationModel.objects
             .filter(
                 office_hour__staff_id=user.id,
-                status="Reserved",
+                status=ReservationStatus.RESERVED,
                 start_time__gte=now,
             )
             .select_related("office_hour", "student")
-            .prefetch_related("office_hour__courses")  # use the M2M
+            .prefetch_related("office_hour__courses")
             .order_by("start_time")
         )
 
-        reservation_rows = []
-        for r in reservations_qs:
-            oh = r.office_hour
+        rows = []
+        for r in qs:
+            courses = list(r.office_hour.courses.all())
+            c = courses[0] if courses else None
 
-            # Get courses via the many-to-many relation
-            courses = list(oh.courses.all())
-            primary_course = courses[0] if courses else None
-
-            reservation_rows.append({
-                "id": r.id,
+            rows.append({
                 "student_name": f"{r.student.first_name} {r.student.last_name}",
                 "student_email": r.student.email,
-                "course_code": primary_course.code if primary_course else "",
-                "course_name": primary_course.name if primary_course else "",
-                "day_of_week": oh.day_of_week,
-                "location": oh.location,
+                "course_code": c.code if c else "",
+                "course_name": c.name if c else "",
                 "start": r.start_time,
                 "end": r.end_time,
             })
 
         return render(
             request,
-            "SchedulerApp/ta/upcoming_reservations.html",
-            {
-                "reservations": reservation_rows,
-                "user": user,
-            },
+            "SchedulerApp/staff/upcoming_reservations.html",
+            {"reservations": rows, "user": user},
         )
 
-class TARecordAttendanceView(View):
-    def get(self, request):
-        return render(request, "SchedulerApp/ta/record_attendance.html")
-
-    def post(self, request):
-        email = request.POST.get("email")
-        student_id = int(request.POST.get("student_id", 0))
-        reservation_id = int(request.POST.get("reservation_id", 0))
-        status = request.POST.get("attendance", "")
-
-        ta = TA(email=email)
-        result = ta.record_attendance(student_id, reservation_id, status)
-        #reload fields
-        return redirect(request.path)
 
 
-class TAOfficeHoursView(View):
+
+
+class StaffRecordAttendanceView(View):
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
+        if not user:
+            return redirect("login")
 
-        if not user or user.role != UserRole.TA:
-            return HttpResponseForbidden("Only TAs can view this page.")
+        # staff = TA or Instructor
+        if user.role not in [UserRole.TA, UserRole.INSTRUCTOR]:
+            return HttpResponseForbidden("Only staff can access this page.")
 
-        # Base: only OH for this TA (they can still filter further)
-        base_qs = OfficeHourModel.objects.filter(staff_id=user.id)
-        context = build_office_hours_week_context(user, request, base_queryset=base_qs)
-        return render(request, "SchedulerApp/view_office_hours.html", context)
+        now = timezone.now()
 
+        # Passed reservations, empty attendance_status, and OH belongs to this staff user
+        qs = (
+            ReservationModel.objects
+            .filter(
+                office_hour__staff_id=user.id,
+                status=ReservationStatus.RESERVED,
+                start_time__lt=now,
+                attendance_status__isnull=True,
+            )
+            .select_related("student", "course", "office_hour")
+            .order_by("-start_time")
+        )
+
+        rows = []
+        for r in qs:
+            rows.append({
+                "id": r.id,
+                "when": r.start_time,
+                "course_code": r.course.code,
+                "course_name": r.course.name,
+                "course_section": r.course.section,
+                "student_name": f"{r.student.first_name} {r.student.last_name}",
+                "student_email": r.student.email,
+            })
+
+        context = {
+            "user": user,
+            "reservations": rows,
+            "success": request.GET.get("success", ""),
+            "error": request.GET.get("error", ""),
+        }
+        return render(request, "SchedulerApp/staff/record_attendance.html", context)
+
+
+    def post(self, request):
+        user = User.get_by_id(request.session.get("user_id"))
+        if not user:
+            return redirect("login")
+
+        if user.role not in [UserRole.TA, UserRole.INSTRUCTOR]:
+            return HttpResponseForbidden("Only staff can access this page.")
+
+        reservation_id = int(request.POST.get("reservation_id", "0") or 0)
+        attendance = request.POST.get("attendance", "")
+
+        ok = Reservation.update_attendance_status_for_staff(user, reservation_id, attendance)
+        if not ok:
+            return redirect(request.path + "?error=Could+not+update+attendance.")
+
+        return redirect(request.path + "?success=Attendance+recorded+successfully.")
 
 # =============================================================================
 # INSTRUCTOR — PLACEHOLDERS ONLY
@@ -1040,20 +1067,8 @@ class InstructorOfficeHoursView(View):
         # Base: only OH for this instructor (they can still filter further)
         base_qs = OfficeHourModel.objects.filter(staff_id=user.id)
         context = build_office_hours_week_context(user, request, base_queryset=base_qs)
-        return render(request, "SchedulerApp/view_office_hours.html", context)
+        return render(request, "SchedulerApp/staff/view_office_hours.html", context)
 
-
-class InstructorOfficeHoursCreateView(View):
-    def get(self, request, course_id):
-        return HttpResponse("Instructor OH create")
-
-    def post(self, request, course_id):
-        return HttpResponse("Instructor OH created")
-
-
-class InstructorOfficeHourPendingView(View):
-    def get(self, request, course_id, hour_id):
-        return HttpResponse("Pending OH view")
 
 
 class InstructorOfficeHourApproveView(View):
@@ -1565,30 +1580,55 @@ class InstructorStudentEditView(View):
         )
 
 
+
+
 class InstructorReportsView(View):
     def get(self, request):
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.INSTRUCTOR:
             return HttpResponseForbidden("Only instructors can access this page.")
 
+        # ---- query params ----
+        selected_course = request.GET.get("course", "").strip()
+        selected_student = request.GET.get("student", "").strip()
+        sort = request.GET.get("sort", "recent").strip()  # 'recent' or 'oldest'
 
-        reports = ReservationModel.objects.filter(
-            course__course_assignments__staff=user,
-            attendance_status__in=[
-                ReservationAttendanceStatus.ABSENT,
-                ReservationAttendanceStatus.TARDY,
-            ]
+        # ---- dropdown options: courses this instructor teaches ----
+        courses_qs = CourseModel.objects.filter(instructorId=user.id).order_by("code")
+        course_options = [
+            {"code": c.code, "label": f"{c.code} - {c.name} ({c.section})"}
+            for c in courses_qs
+        ]
+
+        # ---- main query via helper ----
+        reports_qs = Reservation.get_report_reservations_for_instructor(
+            instructor_user=user,
+            course_code=selected_course,
+            student_email=selected_student,
+            order=sort,
         )
 
-        for r in reports:
-            if r.attendance_status == ReservationAttendanceStatus.ABSENT:
-                r.attendance_label = "Absent"
-            elif r.attendance_status == ReservationAttendanceStatus.TARDY:
-                r.attendance_label = "Tardy"
-            else:
-                r.attendance_label = "Present"
+        # ---- convert to template-friendly rows ----
+        report_rows = []
+        for r in reports_qs:
+            report_rows.append({
+                "student_display": f"{r.student.first_name} {r.student.last_name}",
+                "student_email": r.student.email,
+                "attendance": r.attendance_status,  # "Tardy" or "Absent"
+                "course_display": f"{r.course.code}, {r.course.name}, {r.course.section}",
+                "ta_email": r.office_hour.staff_id.email if r.office_hour and r.office_hour.staff_id else "",
+                "start": r.start_time,
+                "end": r.end_time,
+            })
 
-        return render(request, "SchedulerApp/instructor/report_list.html", {"reports": reports})
+        context = {
+            "reports": report_rows,
+            "course_options": course_options,
+            "selected_course": selected_course,
+            "selected_student": selected_student,
+            "sort": sort,
+        }
+        return render(request, "SchedulerApp/instructor/report_list.html", context)
 
 class InstructorPendingOfficeHoursView(View):
     def get(self, request):

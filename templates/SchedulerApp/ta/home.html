@@ -14,7 +14,7 @@
         background: linear-gradient(135deg, #5c00b8, #260040);
         padding: 40px;
         border-radius: 18px;
-        margin-bottom: 35px;
+        margin-bottom: 28px;
         box-shadow: 0 0 25px rgba(163, 75, 255, 0.4);
         animation: pulseGlow 3s ease-in-out infinite alternate;
     }
@@ -23,11 +23,7 @@
         color: #f3e9ff;
         text-shadow: 0 0 18px rgba(200, 120, 255, 0.7);
         font-weight: 700;
-    }
-
-    .ta-banner p {
-        color: #c7aaff;
-        margin-top: 10px;
+        margin: 0;
     }
 
     @keyframes pulseGlow {
@@ -44,6 +40,7 @@
         box-shadow: 0 0 12px rgba(120, 50, 200, 0.3);
         transition: 0.25s ease-in-out;
         border: 1px solid rgba(155, 80, 255, 0.3);
+        height: 100%;
     }
 
     .ta-card:hover {
@@ -54,21 +51,29 @@
 
     .ta-card h3 {
         text-shadow: 0 0 10px rgba(140,0,255,0.7);
-        font-weight: 600;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .ta-card p {
+        color: #c7aaff;
+        margin: 0 0 10px 0;
+        opacity: 0.95;
     }
 
     /* ===== Buttons ===== */
     .action-btn {
         width: 100%;
-        padding: 18px;
+        padding: 16px;
         border-radius: 14px;
-        font-size: 1.2rem;
-        font-weight: 600;
+        font-size: 1.1rem;
+        font-weight: 700;
         border: none;
-        letter-spacing: 0.5px;
-        margin-top: 15px;
+        letter-spacing: 0.3px;
+        margin-top: 12px;
         transition: 0.22s ease-in-out;
-        box-shadow: 0 0 10px rgba(150, 70, 255, 0.4);
+        box-shadow: 0 0 10px rgba(150, 70, 255, 0.35);
+        cursor: pointer;
     }
 
     .action-btn:hover {
@@ -79,7 +84,7 @@
     .btn-view { background: #6a00ff; color: white; }
     .btn-new { background: #14a1ff; color: white; }
     .btn-upcoming { background: #ff0077; color: white; }
-
+    .btn-report { background: #ff9800; color: white; }
 </style>
 
 
@@ -93,13 +98,13 @@
 {% if denied_office_hours %}
 <div class="container" style="margin-bottom: 20px;">
     <div class="ta-card" style="border: 1px solid rgba(255, 0, 120, 0.6);">
-        <h3 style="margin-bottom: 10px;">Denied Office Hours Proposal</h3>
-        <p style="margin-bottom: 15px;">
+        <h3>Denied Office Hours Proposal</h3>
+        <p style="margin-bottom: 12px;">
             You have {{ denied_office_hours|length }} denied office hour{{ denied_office_hours|length|pluralize }}.
             Click OK to remove them.
         </p>
 
-        <ul style="margin-bottom: 15px;">
+        <ul style="margin-bottom: 15px; color: #e7d9ff;">
             {% for oh in denied_office_hours %}
                 <li>
                     #{{ oh.office_hour_id }} — {{ oh.day_of_week }} {{ oh.start_time }}–{{ oh.end_time }} ({{ oh.location }})
@@ -117,47 +122,58 @@
 </div>
 {% endif %}
 
-<!-- ========== CARD GRID ========== -->
+
+<!-- ========== ACTION CARDS ========== -->
 <div class="container">
     <div class="row g-4">
 
-        <!-- View Office Hours -->
+        <!-- View Office Hours (TA) -->
         <div class="col-md-4">
             <div class="ta-card">
-                <h3>View Office Hours</h3>
+                <h3>Office Hours</h3>
+                <p>View your office hours calendar.</p>
                 <button class="action-btn btn-view"
-                        onclick="window.location.href='{% url 'ta_office_hours' %}?email={{ user.email }}'">
+                        onclick="window.location.href='{% url 'ta_office_hours' %}'">
                     Open
                 </button>
             </div>
         </div>
 
-        <!-- Propose OH -->
+        <!-- Propose Office Hours (Staff shared page) -->
         <div class="col-md-4">
             <div class="ta-card">
                 <h3>Propose Office Hours</h3>
+                <p>Create a new office hour proposal.</p>
                 <button class="action-btn btn-new"
-                        onclick="window.location.href='{% url 'ta_office_hours_propose' %}'">
+                        onclick="window.location.href='{% url 'staff_office_hours_propose' %}'">
                     Create
                 </button>
             </div>
         </div>
 
-        <!-- Upcoming Reservations -->
+        <!-- Upcoming Reservations (Staff shared page) -->
         <div class="col-md-4">
             <div class="ta-card">
                 <h3>Upcoming Reservations</h3>
+                <p>View upcoming reservations for your office hours.</p>
                 <button class="action-btn btn-upcoming"
-                        onclick="window.location.href='{% url 'ta_upcoming_reservations' %}?email={{ user.email }}'">
+                        onclick="window.location.href='{% url 'staff_upcoming_reservations' %}'">
                     View
                 </button>
             </div>
         </div>
 
-        <button class="action-btn btn-report"
-                onclick="window.location.href='{% url 'ta_record_attendance' %}'">
-            ✏️ Create Report
-        </button>
+        <!-- Record Attendance (Staff shared page) -->
+        <div class="col-md-4">
+            <div class="ta-card">
+                <h3>Record Attendance</h3>
+                <p>Mark reservations as attended, absent, or tardy.</p>
+                <button class="action-btn btn-report"
+                        onclick="window.location.href='{% url 'record_attendance' %}'">
+                    Open
+                </button>
+            </div>
+        </div>
 
     </div>
 </div>
