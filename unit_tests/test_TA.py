@@ -111,7 +111,6 @@ class TaTestCase(TestCase):
     def test_record_attendance(self):
         response = self.TA.record_attendance(
             991000001,
-            1113,
             "Attended")
 
         self.assertEqual(response, "Successfully recorded attendance")

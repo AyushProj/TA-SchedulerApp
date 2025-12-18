@@ -10,7 +10,7 @@ from SchedulerApp.models import (
     OfficeHourModel,
     ReservationModel,
     ReservationStatus,
-    TardyReportModel,
+    ReservationAttendanceStatus,
     StudentEnrollmentModel,
 )
 
@@ -216,35 +216,31 @@ class TestInstructor(TestCase):
     # ------------------------------------------------------------
     def test_record_attendance_attended(self):
         msg = self.instructor.record_attendance(
-            student_id=self.student.id,
             reservation_id=self.reservation.id,
             attendance="attended"
         )
         self.assertEqual(msg, "Successfully recorded attendance")
+        self.reservation.refresh_from_db()
 
-        updated = ReservationModel.objects.get(id=self.reservation.id)
-        self.assertEqual(updated.status, ReservationStatus.ATTENDED)
+        self.assertEqual(self.reservation.attendance_status, ReservationAttendanceStatus.ATTENDED)
 
     def test_record_attendance_tardy_creates_report(self):
         msg = self.instructor.record_attendance(
-            student_id=self.student.id,
             reservation_id=self.reservation.id,
             attendance="tardy"
         )
+        self.reservation.refresh_from_db()
+        self.assertEqual(self.reservation.attendance_status, ReservationAttendanceStatus.TARDY)
 
-        record = TardyReportModel.objects.last()
-        self.assertTrue(record.tardy)
-        self.assertFalse(record.absent)
 
     def test_record_attendance_absent_creates_report(self):
         msg = self.instructor.record_attendance(
-            student_id=self.student.id,
             reservation_id=self.reservation.id,
             attendance="absent"
         )
 
-        record = TardyReportModel.objects.last()
-        self.assertTrue(record.absent)
+        self.reservation.refresh_from_db()
+        self.assertEqual(self.reservation.attendance_status, ReservationAttendanceStatus.ABSENT)
 
     # ------------------------------------------------------------
     # TEST: approve_office_hours()
@@ -281,12 +277,14 @@ class TestInstructor(TestCase):
     # ------------------------------------------------------------
     def test_view_tardy_report(self):
         # Create tardy report
-        TardyReportModel.objects.create(
-            reporter=self.instructor_user,
-            student_id=self.student.id,
-            tardy=True,
-            absent=False,
-            timestamp=timezone.now()
+        self.reservation = ReservationModel.objects.create(
+            office_hour=self.office_hour,
+            student=self.student,
+            course=self.course,
+            start_time=self.now + datetime.timedelta(hours=2),
+            end_time=self.now + datetime.timedelta(hours=3),  # ✔ REQUIRED
+            status=ReservationStatus.RESERVED,
+            attendance_status=ReservationAttendanceStatus.TARDY,
         )
 
         result = self.instructor.view_tardy_report(self.course.code)
