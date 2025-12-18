@@ -140,18 +140,18 @@ class AdminHomeView(View):
 
 class AdminStaffListView(View):
     def get(self, request):
-
         user = User.get_by_id(request.session.get("user_id"))
         if not user or user.role != UserRole.ADMIN:
             return HttpResponseForbidden("Only admins can perform this action.")
 
-
-        staff_qs = UserModel.objects.all().order_by("last_name", "first_name")
-
+        staff_qs = (
+            UserModel.objects
+            .filter(role__in=[UserRole.ADMIN, UserRole.INSTRUCTOR, UserRole.TA])
+            .order_by("last_name", "first_name")
+        )
 
         staff_rows = []
         for s in staff_qs:
-
             staff_rows.append({
                 "id": s.id,
                 "first_name": s.first_name,
@@ -165,6 +165,7 @@ class AdminStaffListView(View):
             "SchedulerApp/admin/staff.html",
             {"staff": staff_rows, "user": user},
         )
+
 
 class AdminStaffCreateView(View):
     def get(self, request):
