@@ -199,7 +199,7 @@
         <div class="results">
             <h4>Upload Results:</h4>
             <p class="success-msg">✅ Created: {{ results.created }}</p>
-            <p class="success-msg">🔄 Updated: {{ results.updated }}</p>
+            <p style="color: #ffb74d; font-weight: 600;">ℹ️ Total Linked to Course: {{ results.linked }}</p>
             {% if results.errors %}
             <p class="error-msg">❌ Errors: {{ results.errors|length }}</p>
             <ul>
