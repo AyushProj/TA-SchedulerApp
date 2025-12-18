@@ -1,7 +1,6 @@
 from django.urls import path
 from SchedulerApp import views
 
-from django.shortcuts import redirect
 
 
 
@@ -43,17 +42,6 @@ urlpatterns = [
         "admin/courses/<int:course_id>/sections/assign_staff/",
         views.AdminCourseSectionAssignTaView.as_view(),
         name="admin_course_section_assign_ta",
-    ),
-
-    path(
-        "admin/courses/<int:course_id>/office_hours/",
-        views.AdminCourseOfficeHoursView.as_view(),
-        name="admin_course_office_hours"
-    ),
-    path(
-        "admin/staff/<int:staff_id>/office_hours/",
-        views.AdminStaffOfficeHoursView.as_view(),
-        name="admin_staff_office_hours"
     ),
 path(
         "admin/courses/<int:course_id>/delete/",
